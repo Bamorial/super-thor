@@ -40,6 +40,8 @@ nav button { flex: 1; height: 52px; font-size: 11px; font-weight: 600; letter-sp
 nav button.on { color: var(--accent); border-top-color: var(--accent); }
 
 main { padding: 14px 14px 24px; max-width: 680px; margin: 0 auto; }
+/* the Food tab never gets shorter than the screen, so typing doesn't make the page jump */
+main.searching { min-height: calc(100vh - 52px - var(--safe-t)); }
 h2 {
   display: flex; align-items: center; gap: 8px; margin: 26px 0 8px;
   font-size: 11px; font-weight: 600; letter-spacing: .14em; text-transform: uppercase; color: var(--muted);
@@ -110,12 +112,20 @@ label.f > span, .lbl { display: block; margin-bottom: 5px; font-size: 11px; colo
 
 /* sheet */
 #sheet-bg { position: fixed; inset: 0; z-index: 9; background: rgba(0,0,0,.6); opacity: 0; pointer-events: none; transition: opacity .18s; }
+/* --kb: height of the on-screen keyboard, --vvh: visible height above it (set in app.js),
+   so a sheet always sits on top of the keyboard instead of behind it */
 #sheet {
-  position: fixed; left: 0; right: 0; bottom: 0; z-index: 10; max-width: 680px; margin: 0 auto; max-height: 90vh; overflow-y: auto;
+  position: fixed; left: 0; right: 0; bottom: var(--kb, 0px); z-index: 10; max-width: 680px; margin: 0 auto;
+  max-height: calc(var(--vvh, 100vh) - var(--safe-t) - 16px); overflow-y: auto; overscroll-behavior: contain;
   background: var(--bg); border-top: 1px solid var(--accent); padding: 14px 16px calc(18px + var(--safe-b));
   transform: translateY(105%); transition: transform .2s ease;
 }
 body.sheet #sheet { transform: none; }
+body.kb #sheet { padding-bottom: 12px; }
+/* search sheets: fixed height, search box stays on top, results scroll in the space above the keyboard */
+#sheet.tall { height: calc(var(--vvh, 100vh) - var(--safe-t) - 16px); display: flex; flex-direction: column; overflow: hidden; }
+#sheet.tall > * { flex-shrink: 0; }
+#sheet.tall > .fill { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; margin-bottom: 0; }
 body.sheet #sheet-bg { opacity: 1; pointer-events: auto; }
 #sheet h3 { margin: 0 0 4px; font-size: 18px; font-weight: 600; }
 #sheet .back { color: var(--muted); font-size: 13px; margin-bottom: 8px; }

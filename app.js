@@ -159,6 +159,7 @@ function render() {
   const t = C.localISO();
   $("date").innerHTML = `${dateLabel(date)}${date === t ? `<small>${new Date().toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short" })}</small>` : ""}`;
   $("main").innerHTML = VIEWS[view]();
+  $("main").className = view === "food" ? "searching" : "";
 }
 
 function macro(name, g, target, color, eaten) {
@@ -422,8 +423,10 @@ function drawSheet(focus = true) {
   document.body.classList.toggle("sheet", !!top);
   if (!top) {
     $("sheet").innerHTML = "";
+    $("sheet").className = "";
     return;
   }
+  $("sheet").className = top.tall ? "tall" : "";
   $("sheet").innerHTML = (stack.length > 1 ? `<button class="back" data-a="back">‹ Back</button>` : "") + top();
   if (focus) $("sheet").querySelector("[autofocus]")?.focus();
 }
@@ -441,8 +444,9 @@ let pick = { q: "", drinks: false };
 function pickSheet() {
   return `<h3>Add food</h3><div class="inline" style="margin-top:10px"><input id="pf-q" placeholder="Search your foods" value="${esc(pick.q)}" data-in="pickSearch" autocomplete="off"><button class="btn" data-a="newFood" data-log="1">+ New</button></div>
     <div class="chips"><button class="chip ${pick.drinks ? "" : "on"}" data-a="pickDrinks" data-v="0">All</button><button class="chip ${pick.drinks ? "on" : ""}" data-a="pickDrinks" data-v="1">Drinks</button></div>
-    <div class="list" id="pf-list">${pickList()}</div>`;
+    <div class="list fill" id="pf-list">${pickList()}</div>`;
 }
+pickSheet.tall = true;
 function pickList() {
   const q = pick.q.trim().toLowerCase();
   const recent = once("recent", () => {
@@ -500,8 +504,9 @@ let xf = null; // exercise draft
 let exPick = { q: "", target: "workout" };
 function exPickSheet() {
   return `<h3>Add exercise</h3><div class="inline" style="margin-top:10px"><input id="xp-q" placeholder="Search exercises" value="${esc(exPick.q)}" data-in="exSearch" autocomplete="off"><button class="btn" data-a="newExercise" data-pick="1">+ New</button></div>
-    <div class="list" id="xp-list" style="margin-top:10px">${exPickList()}</div>`;
+    <div class="list fill" id="xp-list" style="margin-top:10px">${exPickList()}</div>`;
 }
+exPickSheet.tall = true;
 function exPickList() {
   const q = exPick.q.trim().toLowerCase();
   const list = S.exercises.filter((e) => !q || q.split(/\s+/).every((w) => e.name.toLowerCase().includes(w))).sort((a, b) => a.name.localeCompare(b.name));
@@ -994,16 +999,19 @@ document.addEventListener("click", (e) => {
 const IN = {
   foodSearch: (el) => {
     foodQuery = el.value;
+    window.scrollTo(0, 0);
     const q = foodQuery.trim().toLowerCase();
     $("food-list").innerHTML = foodRows(S.foods.filter((f) => !q || q.split(/\s+/).every((w) => f.name.toLowerCase().includes(w))).sort((a, b) => a.name.localeCompare(b.name)), "editFood");
   },
   pickSearch: (el) => {
     pick.q = el.value;
     $("pf-list").innerHTML = pickList();
+    $("pf-list").scrollTop = 0;
   },
   exSearch: (el) => {
     exPick.q = el.value;
     $("xp-list").innerHTML = exPickList();
+    $("xp-list").scrollTop = 0;
   },
   amountCalc: () => ($("en-calc").innerHTML = amountCalc()),
   wName: (el) => {
@@ -1071,6 +1079,31 @@ document.addEventListener("visibilitychange", () => {
   }
 });
 window.addEventListener("pagehide", flush);
+
+// Keep sheets above the on-screen keyboard: iOS doesn't shrink the page for it,
+// so measure the visible area and move the sheet up by the keyboard's height.
+function fitKeyboard() {
+  const v = window.visualViewport;
+  if (!v) return;
+  const kb = Math.max(0, Math.round(window.innerHeight - v.height - v.offsetTop));
+  const r = document.documentElement.style;
+  r.setProperty("--kb", kb + "px");
+  r.setProperty("--vvh", Math.round(v.height) + "px");
+  document.body.classList.toggle("kb", kb > 80);
+}
+window.visualViewport?.addEventListener("resize", fitKeyboard);
+window.visualViewport?.addEventListener("scroll", fitKeyboard);
+fitKeyboard();
+
+// A focused field inside a sheet scrolls into the visible part (not under the keyboard).
+document.addEventListener("focusin", (e) => {
+  const el = e.target;
+  if (!el.matches?.("#sheet input, #sheet select")) return;
+  setTimeout(() => {
+    fitKeyboard();
+    if (!$("sheet").classList.contains("tall")) el.scrollIntoView({ block: "nearest" });
+  }, 300);
+});
 
 // ------------------------------------------------------------------ start
 
