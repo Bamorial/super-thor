@@ -186,3 +186,76 @@ details.box li { margin-bottom: 6px; }
   .cols { display: grid; grid-template-columns: 1fr 1fr; gap: 0 18px; align-items: start; }
   .charts { display: grid; grid-template-columns: 1fr 1fr; gap: 0 10px; }
 }
+
+/* sections: a colored title bar per area (food, training, body, energy...) */
+.sec { background: var(--surf); border: 1px solid var(--line); border-top: 2px solid var(--sc, var(--accent)); margin-bottom: 14px; }
+.sec-h { display: flex; align-items: center; gap: 8px; min-height: 44px; padding: 6px 14px; border-bottom: 1px solid var(--line); }
+.sec-t { font-size: 12px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; color: var(--sc); }
+.sec-v { font-size: 14px; font-weight: 600; }
+.sec-a { color: var(--accent); font-size: 13px; font-weight: 600; padding: 8px 0 8px 12px; white-space: nowrap; }
+.sec .item { padding: 11px 14px; }
+.sec .item:last-child { border-bottom: 0; }
+.sec .empty { display: block; width: 100%; border-bottom: 0; }
+.sec-b { padding: 12px 14px; }
+.sec .chart-box { border: 0; background: none; margin: 0; padding: 4px 14px 8px; }
+.est.flat { border-left: 0; border-right: 0; margin: 0; }
+.est.flat > div { background: var(--surf); }
+.empty { display: block; width: 100%; }
+
+/* tabs inside a screen */
+.tabs { display: flex; margin: 12px 0 14px; border-bottom: 1px solid var(--line); overflow-x: auto; scrollbar-width: none; }
+.tabs::-webkit-scrollbar { display: none; }
+.tabs button { flex: 1 0 auto; padding: 11px 10px; margin-bottom: -1px; border-bottom: 2px solid transparent; font-size: 13px; font-weight: 600; color: var(--muted); white-space: nowrap; }
+.tabs button.on { color: var(--text); border-bottom-color: var(--accent); }
+.tabs button span { margin-left: 5px; font-size: 11px; font-weight: 500; color: var(--muted); }
+
+/* my workouts as cards */
+.wcard { background: var(--surf); border: 1px solid var(--line); border-left: 3px solid var(--good); padding: 12px 14px; margin-bottom: 10px; }
+.wcard .t { font-size: 16px; font-weight: 600; }
+.wcard .exs { display: flex; flex-wrap: wrap; gap: 5px; margin: 10px 0 12px; }
+.wcard .exs span { padding: 2px 7px; border: 1px solid var(--line); border-left-width: 3px; font-size: 12px; color: var(--text); }
+.wcard .btns { margin-top: 0; }
+.wcard .btns .btn { padding: 10px; }
+.btn.add { border-style: dashed; color: var(--accent); }
+
+/* history */
+.week { display: flex; justify-content: space-between; gap: 8px; padding: 16px 2px 6px; border-bottom: 1px solid var(--line); font-size: 11px; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); }
+.week span:first-child { color: var(--text); font-weight: 600; }
+.dateblock { width: 38px; flex-shrink: 0; text-align: center; border-right: 1px solid var(--line); padding-right: 8px; margin-right: 2px; }
+.dateblock b { display: block; font-size: 18px; line-height: 1.1; }
+.dateblock span { font-size: 10px; color: var(--muted); letter-spacing: .06em; text-transform: uppercase; }
+
+/* records */
+.tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; }
+.tile { background: var(--surf); border: 1px solid var(--line); border-left: 3px solid var(--kc); padding: 10px 12px; text-align: left; }
+.tile:active { background: var(--line); }
+.tile .n { font-size: 11px; color: var(--muted); letter-spacing: .08em; text-transform: uppercase; }
+.tile b { display: block; margin: 4px 0 2px; font-size: 18px; }
+.tile small { font-size: 11px; color: var(--muted); }
+
+/* food rows and meals */
+.badge { margin-left: 6px; padding: 0 5px; border: 1px solid currentColor; font-size: 10px; font-weight: 600; letter-spacing: .05em; text-transform: uppercase; vertical-align: 2px; }
+.item .k .unit { font-size: 10px; font-weight: 500; text-align: right; letter-spacing: .02em; }
+.mrow { display: flex; align-items: center; gap: 6px; padding: 7px 0; border-bottom: 1px solid var(--line); }
+.mrow .nm { flex: 1; min-width: 0; }
+.mrow input { width: 72px; padding: 8px 6px; text-align: center; }
+.mrow .u { width: 24px; font-size: 12px; color: var(--muted); }
+.mrow .kc { width: 44px; text-align: right; font-size: 13px; font-weight: 600; }
+.mrow .rm { padding: 6px 4px 6px 8px; }
+.exhead { border-left: 3px solid var(--kc, var(--line)); padding-left: 10px; margin-top: 8px; }
+
+/* chart value readout: tap or drag sideways */
+.chart-wrap { position: relative; }
+svg.chart { touch-action: pan-y; cursor: crosshair; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+svg.chart .cur { stroke: var(--text); stroke-width: 1; opacity: .5; }
+svg.chart .cur-dot { stroke: var(--bg); stroke-width: 1.5; }
+.tip { position: absolute; top: 2px; left: 0; z-index: 2; display: none; padding: 6px 9px; min-width: 110px;
+  background: var(--bg); border: 1px solid var(--line); font-size: 12px; white-space: nowrap; pointer-events: none; box-shadow: 0 4px 14px rgba(0,0,0,.25); }
+.tip.on { display: block; }
+.tip .d { font-weight: 600; margin-bottom: 3px; }
+.tip > div:not(.d) { display: flex; align-items: center; gap: 6px; line-height: 1.6; }
+.tip i { width: 8px; height: 8px; flex-shrink: 0; }
+.tip span { color: var(--muted); flex: 1; }
+.tip b { font-weight: 600; }
+.tip .none { color: var(--muted); }
+.tip b .good { color: var(--good); } .tip b .bad { color: var(--bad); }

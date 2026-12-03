@@ -57,7 +57,8 @@ export function portion(food, amount) {
     protein: (food.protein || 0) * f,
     carbs: (food.carbs || 0) * f,
     fat: (food.fat || 0) * f,
-    alcohol: food.unit === "ml" && food.abv > 0 ? alcoholG(amount, food.abv) : 0,
+    // `alc`: grams of alcohol per unit, for meals and entries whose food is gone
+    alcohol: food.alc != null ? food.alc * f : food.unit === "ml" && food.abv > 0 ? alcoholG(amount, food.abv) : 0,
   };
 }
 

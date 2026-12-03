@@ -18,6 +18,7 @@ function fresh() {
     theme: "dark-plus",
     foods: [], // { id, name, unit: g|ml|pc, kcal, protein, carbs, fat, abv }
     log: [], // { id, date, time, foodId, name, unit, amount, kcal, protein, carbs, fat, alcohol }
+    meals: [], // { id, name, items: [{ foodId, amount }], portions, cookedG }
     exercises: [], // { id, name, kind: weights|bodyweight|time, met }
     templates: [], // { id, name, items: [{ exId, sets, reps, kg, min }] }
     sessions: [], // { id, date, name, items: [{ exId, sets: [{ reps, kg, min }] }] }

@@ -5,13 +5,15 @@ Track food, workouts, weight and steps. A web app you add to your iPhone home sc
 
 ## What it does
 
+- **Meals:** build a meal from the ingredients you cooked with (300 g chicken + 200 g rice + …) and get the total kcal.
+  Log it by portion, or by grams if you weigh the finished food.
 - **Food:** your own food list with values per **100 g**, **100 ml** or **1 piece** (egg = 72 kcal per piece → log "3").
   Drinks have an alcohol % and count grams of alcohol and standard drinks.
 - **Training:** your workouts (e.g. Push day) with exercises, started with one tap and pre-filled with last time's numbers.
   Exercise types: weights (reps × kg), bodyweight (reps, optional extra kg), cardio/time (minutes). Personal records are tracked.
 - **Body:** weight with a smoothed trend, steps (typed in or pasted from an Apple Health Shortcut).
-- **Stats:** weight, eaten vs burned, daily balance, expected vs real weight change, protein, alcohol, steps, training, strength. Tap ⓘ under a chart for how to read it.
-- **Goal:** lose / maintain / gain at a % of body weight per week. Maintenance is measured from your own data after 2–3 weeks.
+- **Stats:** tap or drag sideways on any chart to read the exact values of a day. Charts: weight, eaten vs burned, daily balance, expected vs real weight change, protein, alcohol, steps, training, strength. Tap ⓘ under a chart for how to read it.
+- **Goal:** lose / maintain / gain at a % of body weight per week (each goal remembers its own rate). Maintenance is measured from your own data after 2–3 weeks.
 - **Themes:** Dark+, Light+, GitHub Dark, One Dark Pro, Dracula, Monokai, Tokyo Night, Catppuccin, Nord, Gruvbox, Solarized.
 
 ## The math
