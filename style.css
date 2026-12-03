@@ -259,3 +259,7 @@ svg.chart .cur-dot { stroke: var(--bg); stroke-width: 1.5; }
 .tip b { font-weight: 600; }
 .tip .none { color: var(--muted); }
 .tip b .good { color: var(--good); } .tip b .bad { color: var(--bad); }
+/* right column of a row: number and its unit line right-aligned in a fixed-width column */
+.item .k { text-align: right; flex-shrink: 0; min-width: 64px; font-variant-numeric: tabular-nums; }
+.item .k:has(.unit) { min-width: 92px; }
+.item .k .unit { margin-top: 1px; }
