@@ -357,7 +357,8 @@ const VIEWS = {
     const labels = C.daysBack(C.localISO(), range);
     const days = labels.map(day);
     const c = coach();
-    let h = `<div class="chips" style="margin-top:0">${[7, 30, 90, 365].map((n) => `<button class="chip ${range === n ? "on" : ""}" data-a="range" data-n="${n}">${n === 365 ? "1 year" : n + " days"}</button>`).join("")}</div>`;
+    let h = `<div class="chips" style="margin-top:0">${[7, 30, 90, 365].map((n) => `<button class="chip ${range === n ? "on" : ""}" data-a="range" data-n="${n}">${n === 365 ? "1 year" : n + " days"}</button>`).join("")}</div>
+      <button class="btn add" data-a="copyAI" style="margin:0 0 12px">Copy ${range === 365 ? "1 year" : range + " days"} for AI advice</button>`;
     h += `<div class="card"><div class="kv"><span>Maintenance</span><span>${f0(c.maintenance)} kcal <span class="muted">${c.measured ? "measured" : "estimated"}</span></span></div>
       ${c.measured ? `<div class="kv"><span>Weight trend</span><span>${sgn(c.measured.kgPerWeek, f2(Math.abs(c.measured.kgPerWeek)))} kg/week</span></div>` : `<div class="tiny muted">Log full days and weigh in a few times a week. After about 2–3 weeks thor measures your real maintenance.</div>`}
       <div class="kv total"><span>Daily goal</span><span>${f0(c.target)} kcal · ${f0(c.protein)} g protein</span></div>
@@ -707,6 +708,77 @@ function weightSheet() {
     <button class="btn primary" data-a="saveWeightSheet">Save</button>`;
 }
 
+// ------------------------------------------------------------------ export for an AI
+
+/** Everything from the selected range as a prompt you can paste into an AI chat. */
+function aiPrompt(n) {
+  const end = C.localISO();
+  const labels = C.daysBack(end, n);
+  const c = coach();
+  const p = S.profile, g = S.goal;
+  const ex = exById();
+  const days = labels.map(day);
+  const full = days.filter((d) => d.logged);
+  const avg = (fn) => C.mean(full.map(fn));
+  const long = (iso) => new Date(iso + "T12:00").toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short", year: "numeric" });
+  const tv = labels.map(trendAt).filter((v) => v != null);
+  const out = [];
+  out.push(`You are an experienced sports nutritionist. Analyze my food log below and give me practical nutrition advice.`, ``);
+  out.push(`ABOUT ME`);
+  out.push(`- ${p.sex === "f" ? "Female" : "Male"}, ${p.age} years, ${p.height} cm, daily life factor ${p.activity} (without training and steps)`);
+  out.push(`- Weight: ${tv.length ? `${f1(tv.at(-1))} kg (trend)${tv.length > 1 ? `, ${sgn(tv.at(-1) - tv[0], f2(Math.abs(tv.at(-1) - tv[0])))} kg over the period` : ""}` : `${f1(c.kg)} kg`}`);
+  out.push(`- Goal: ${C.PHASES[g.phase].label.toLowerCase()}${g.phase !== "maintain" ? ` ${g.rate}% of body weight per week` : ""} → ${f0(c.target)} kcal/day, protein target ${f0(c.protein)} g/day (${g.protein} g/kg)`);
+  out.push(`- Maintenance: ${f0(c.maintenance)} kcal/day (${c.measured ? "measured from my intake and weight trend" : "estimated from formulas"})`, ``);
+  out.push(`PERIOD: ${long(labels[0])} – ${long(end)} (${n} days, ${full.length} fully logged${days.some((d) => S.partial[d.d]) ? `, ${days.filter((d) => S.partial[d.d]).length} marked as partially logged` : ""})`);
+  if (full.length) {
+    out.push(`AVERAGE PER LOGGED DAY: ${f0(avg((d) => d.eat.kcal))} kcal · protein ${f0(avg((d) => d.eat.protein))} g · carbs ${f0(avg((d) => d.eat.carbs))} g · fat ${f0(avg((d) => d.eat.fat))} g · alcohol ${f0(avg((d) => d.eat.alcohol))} g · burned ${f0(avg((d) => d.burn))} kcal · balance ${sgn(avg((d) => d.balance), f0(Math.abs(avg((d) => d.balance))))} kcal`);
+    const alcDays = full.filter((d) => d.eat.alcohol > 0);
+    if (alcDays.length) out.push(`ALCOHOL: ${plural(alcDays.length, "drinking day")}, ${f1(alcDays.reduce((s, d) => s + d.eat.alcohol, 0) / C.STD_DRINK_G)} standard drinks in total (1 = 10 g alcohol), ${plural(alcDays.filter((d) => d.eat.alcohol >= C.HEAVY_DAY_G).length, "heavy day")} (60 g+)`);
+    const st = days.filter((d) => d.steps);
+    if (st.length) out.push(`STEPS: average ${f0(C.mean(st.map((d) => d.steps)))} per day (${plural(st.length, "day")} with data)`);
+  }
+  out.push(``, `DAY BY DAY`);
+  for (const d of days) {
+    const entries = S.log.filter((e) => e.date === d.d).sort((a, b) => (a.time < b.time ? -1 : 1));
+    const ses = sessionsByDay()[d.d] || [];
+    const w = S.weights.find((x) => x.date === d.d);
+    if (!entries.length && !ses.length && !d.steps && !w) continue;
+    out.push(``, `${long(d.d)}${S.partial[d.d] ? " (partially logged)" : ""}`);
+    if (entries.length) out.push(`  Total: ${f0(d.eat.kcal)} kcal · P ${f0(d.eat.protein)} g · C ${f0(d.eat.carbs)} g · F ${f0(d.eat.fat)} g${d.eat.alcohol ? ` · alcohol ${f0(d.eat.alcohol)} g` : ""} | burned ${f0(d.burn)} kcal → balance ${sgn(d.balance, f0(Math.abs(d.balance)))} kcal`);
+    for (const e of entries) out.push(`  ${e.time} ${e.name}${e.mealId ? " (meal)" : ""}, ${amountText(e)}: ${f0(e.kcal)} kcal · P ${f1(e.protein)} · C ${f1(e.carbs)} · F ${f1(e.fat)}${e.alcohol ? ` · alcohol ${f0(e.alcohol)} g` : ""}`);
+    for (const s of ses)
+      out.push(`  Workout "${s.name}" (${f0(sessionKcal(s))} kcal): ${s.items.map((it) => `${ex[it.exId]?.name || "exercise"} ${it.sets.map((x) => C.describeSet(ex[it.exId]?.kind || "weights", x)).join(", ")}`).join("; ")}`);
+    if (d.steps) out.push(`  Steps: ${f0(d.steps)}`);
+    if (w) out.push(`  Weigh-in: ${f1(w.kg)} kg`);
+  }
+  const usedMeals = S.meals.filter((m) => S.log.some((e) => e.mealId === m.id && e.date >= labels[0]));
+  if (usedMeals.length) {
+    out.push(``, `MEALS I COOKED (ingredients for the whole recipe)`);
+    for (const m of usedMeals) {
+      const t = mealTotals(m);
+      out.push(`- ${m.name}: ${m.items.map((i) => { const f = foodById()[i.foodId]; return f ? `${f1(i.amount)} ${C.UNITS[f.unit].short} ${f.name}` : null; }).filter(Boolean).join(", ")} → ${f0(t.kcal)} kcal total, ${f1(num(m.portions) || 1)} portions${num(m.cookedG) ? `, ${f0(m.cookedG)} g cooked` : ""}`);
+    }
+  }
+  out.push(``, `PLEASE`);
+  out.push(`1. Tell me what patterns you see (calories, protein, meal timing, weekdays vs weekends, alcohol).`);
+  out.push(`2. Tell me what I'm short on or overdoing (protein, fiber, fruit and vegetables, fats, sugar, alcohol).`);
+  out.push(`3. Give me 3–5 concrete changes for next week, with example foods or meals that fit my goal.`);
+  out.push(`Keep it short, specific and practical.`);
+  return out.join("\n");
+}
+
+async function copyAI() {
+  const text = aiPrompt(range);
+  try {
+    await navigator.clipboard.writeText(text);
+    toast(`Copied ${range === 365 ? "1 year" : range + " days"} for AI. Paste it into ChatGPT or Claude.`, 3500);
+  } catch {
+    // clipboard blocked: show the text so it can be copied or shared by hand
+    sheet(() => `<h3>Copy for AI</h3><textarea id="ai-text" rows="12" readonly style="font-size:12px;margin-top:8px">${esc(text)}</textarea>
+      <div class="btns"><button class="btn primary" data-a="aiSelect">Select all</button>${navigator.share ? `<button class="btn" data-a="aiShare">Share</button>` : ""}</div>`);
+  }
+}
+
 // ------------------------------------------------------------------ actions
 
 function saveWeightValue(kg) {
@@ -803,6 +875,13 @@ const A = {
     changed();
   },
   backup,
+  copyAI,
+  aiSelect: () => {
+    const t = $("ai-text");
+    t.focus();
+    t.setSelectionRange(0, t.value.length);
+  },
+  aiShare: () => navigator.share({ text: $("ai-text").value }).catch(() => {}),
   togglePartial: () => {
     if (S.partial[date]) delete S.partial[date];
     else S.partial[date] = true;

@@ -13,6 +13,7 @@ Track food, workouts, weight and steps. A web app you add to your iPhone home sc
   Exercise types: weights (reps × kg), bodyweight (reps, optional extra kg), cardio/time (minutes). Personal records are tracked.
 - **Body:** weight with a smoothed trend, steps (typed in or pasted from an Apple Health Shortcut).
 - **Stats:** tap or drag sideways on any chart to read the exact values of a day. Charts: weight, eaten vs burned, daily balance, expected vs real weight change, protein, alcohol, steps, training, strength. Tap ⓘ under a chart for how to read it.
+- **Copy for AI:** in Stats, copies the selected range (7 days to 1 year) as a prompt: your profile, goal, every food and meal with times, recipes, workouts, steps, weight and alcohol, plus questions for nutrition advice. Paste it into ChatGPT or Claude.
 - **Goal:** lose / maintain / gain at a % of body weight per week (each goal remembers its own rate). Maintenance is measured from your own data after 2–3 weeks.
 - **Themes:** Dark+, Light+, GitHub Dark, One Dark Pro, Dracula, Monokai, Tokyo Night, Catppuccin, Nord, Gruvbox, Solarized.
 
