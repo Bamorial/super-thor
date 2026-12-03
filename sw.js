@@ -1,6 +1,6 @@
 // Works offline: the app's files are kept on the phone. When online, a newer
 // version is fetched in the background and used the next time you open the app.
-const CACHE = "thor-6";
+const CACHE = "thor-7";
 const FILES = ["./", "app.js", "calc.js", "chart.js", "store.js", "seed.js", "themes.js", "style.css", "manifest.webmanifest", "icon.svg", "icon-180.png"];
 
 self.addEventListener("install", (e) => {

@@ -4,13 +4,16 @@
   --accent: #569cd6; --good: #4ec9b0; --warn: #dcdcaa; --bad: #f48771; --p: #c586c0; --c: #ce9178; --f: #9cdcfe;
   --safe-t: env(safe-area-inset-top, 0px);
   --safe-b: env(safe-area-inset-bottom, 0px);
+  /* iOS 26 softens a band just under the status bar (Liquid Glass): keep it empty */
+  --glass: 18px;
+  --hdr: calc(52px + var(--glass) + var(--safe-t));
 }
 * { box-sizing: border-box; border-radius: 0; -webkit-tap-highlight-color: transparent; }
 html, body { margin: 0; background: var(--bg); color: var(--text); }
 body {
   font: 15px/1.45 -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", system-ui, sans-serif;
   font-variant-numeric: tabular-nums; -webkit-font-smoothing: antialiased;
-  padding: calc(52px + var(--safe-t)) 0 calc(60px + var(--safe-b));
+  padding: var(--hdr) 0 calc(60px + var(--safe-b));
   overscroll-behavior-y: none;
 }
 button { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; }
@@ -25,11 +28,10 @@ input::placeholder { color: var(--muted); opacity: .6; }
 
 /* header + nav */
 header#top {
-  position: fixed; inset: 0 0 auto 0; z-index: 5; height: calc(52px + var(--safe-t)); padding: var(--safe-t) 4px 0;
+  position: fixed; inset: 0 0 auto 0; z-index: 5; height: var(--hdr); padding: calc(var(--safe-t) + var(--glass)) 4px 0;
   display: flex; align-items: center; background: var(--bg); border-bottom: 1px solid var(--line);
 }
 header .icon { width: 44px; height: 44px; font-size: 22px; color: var(--muted); }
-header #gear { font-size: 18px; }
 header #date { flex: 1; height: 44px; font-weight: 600; }
 header #date small { color: var(--muted); font-weight: 400; margin-left: 6px; }
 nav#nav {
@@ -38,13 +40,15 @@ nav#nav {
 }
 nav button { flex: 1; height: 52px; font-size: 11px; font-weight: 600; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); border-top: 2px solid transparent; }
 nav button.on { color: var(--accent); border-top-color: var(--accent); }
+nav button.gear { flex: 0 0 52px; display: grid; place-items: center; }
+header #date { text-align: center; }
 
 main { padding: 14px 14px 24px; max-width: 680px; margin: 0 auto; }
 /* the Food tab never gets shorter than the screen, so typing doesn't make the page jump */
 /* every screen is at least as tall as the phone, so the page never shrinks under the
    current scroll position (iOS then leaves the bottom bar floating) */
-main { min-height: calc(100vh - 52px - 60px - var(--safe-t) - var(--safe-b)); min-height: calc(100dvh - 52px - 60px - var(--safe-t) - var(--safe-b)); }
-main.searching { min-height: calc(100vh - 52px - var(--safe-t)); }
+main { min-height: calc(100vh - var(--hdr) - 60px - var(--safe-b)); min-height: calc(100dvh - var(--hdr) - 60px - var(--safe-b)); }
+main.searching { min-height: calc(100vh - var(--hdr)); }
 h2 {
   display: flex; align-items: center; gap: 8px; margin: 26px 0 8px;
   font-size: 11px; font-weight: 600; letter-spacing: .14em; text-transform: uppercase; color: var(--muted);
@@ -119,14 +123,14 @@ label.f > span, .lbl { display: block; margin-bottom: 5px; font-size: 11px; colo
    so a sheet always sits on top of the keyboard instead of behind it */
 #sheet {
   position: fixed; left: 0; right: 0; bottom: var(--kb, 0px); z-index: 10; max-width: 680px; margin: 0 auto;
-  max-height: calc(var(--vvh, 100vh) - var(--safe-t) - 16px); overflow-y: auto; overscroll-behavior: contain;
+  max-height: calc(var(--vvh, 100vh) - var(--safe-t) - var(--glass) - 16px); overflow-y: auto; overscroll-behavior: contain;
   background: var(--bg); border-top: 1px solid var(--accent); padding: 14px 16px calc(18px + var(--safe-b));
   transform: translateY(105%); transition: transform .2s ease;
 }
 body.sheet #sheet { transform: none; }
 body.kb #sheet { padding-bottom: 12px; }
 /* search sheets: fixed height, search box stays on top, results scroll in the space above the keyboard */
-#sheet.tall { height: calc(var(--vvh, 100vh) - var(--safe-t) - 16px); display: flex; flex-direction: column; overflow: hidden; }
+#sheet.tall { height: calc(var(--vvh, 100vh) - var(--safe-t) - var(--glass) - 16px); display: flex; flex-direction: column; overflow: hidden; }
 #sheet.tall > * { flex-shrink: 0; }
 #sheet.tall > .fill { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; margin-bottom: 0; }
 body.sheet #sheet-bg { opacity: 1; pointer-events: auto; }
@@ -181,7 +185,7 @@ details.box li { margin-bottom: 6px; }
 .theme .sw i { flex: 1; }
 .theme span { font-size: 12px; }
 
-.search { position: sticky; top: calc(52px + var(--safe-t)); z-index: 3; background: var(--bg); padding: 0 0 10px; }
+.search { position: sticky; top: var(--hdr); z-index: 3; background: var(--bg); padding: 0 0 10px; }
 
 /* wider screens: two columns for cards and charts */
 @media (min-width: 900px) {
