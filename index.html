@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="thor">
+  <meta name="theme-color" content="#1e1e1e">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icon.svg">
+  <link rel="apple-touch-icon" href="icon-180.png">
+  <link rel="stylesheet" href="style.css">
+  <title>thor</title>
+</head>
+<body>
+  <header id="top">
+    <button class="icon" data-a="prevDay" aria-label="Previous day">‹</button>
+    <button id="date" data-a="goToday"></button>
+    <button class="icon" data-a="nextDay" aria-label="Next day">›</button>
+    <button class="icon" id="gear" data-a="nav" data-v="settings" aria-label="Settings">⚙</button>
+  </header>
+  <main id="main"></main>
+  <nav id="nav">
+    <button data-a="nav" data-v="today">Today</button>
+    <button data-a="nav" data-v="food">Food</button>
+    <button data-a="nav" data-v="train">Train</button>
+    <button data-a="nav" data-v="body">Body</button>
+    <button data-a="nav" data-v="stats">Stats</button>
+  </nav>
+  <div id="sheet-bg" data-a="closeSheet"></div>
+  <div id="sheet" role="dialog"></div>
+  <div id="toast"></div>
+  <script type="module" src="app.js"></script>
+</body>
+</html>
