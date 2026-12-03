@@ -854,7 +854,7 @@ const A = {
     view = d.v;
     closeSheet();
     changed();
-    window.scrollTo(0, 0);
+    resetScroll();
   },
   prevDay: () => {
     date = C.addDays(date, -1);
@@ -967,6 +967,7 @@ const A = {
   foodTab: (d) => {
     foodTab = d.v;
     changed();
+    resetScroll();
   },
   newMeal: () => {
     md = { name: "", items: [], portions: 1, cookedG: "" };
@@ -1230,6 +1231,7 @@ const A = {
   trainTab: (d) => {
     trainTab = d.v;
     changed();
+    resetScroll();
   },
   newExercise: (d) => {
     xf = { name: exPick.q && d.pick ? exPick.q.trim() : "", kind: d.k || "weights", met: "", thenPick: d.pick === "1" };
@@ -1422,6 +1424,20 @@ function fitKeyboard() {
 window.visualViewport?.addEventListener("resize", fitKeyboard);
 window.visualViewport?.addEventListener("scroll", fitKeyboard);
 fitKeyboard();
+
+// iOS can leave the fixed bars out of place after the keyboard closes or the page gets
+// shorter. Scrolling to a valid position makes it put them back.
+function resetScroll(top = 0) {
+  window.scrollTo(0, top);
+  requestAnimationFrame(() => window.scrollTo(0, Math.min(top, document.documentElement.scrollHeight - window.innerHeight)));
+}
+document.addEventListener("focusout", () => {
+  setTimeout(() => {
+    if (document.activeElement?.matches?.("input, select, textarea")) return; // moved to another field
+    fitKeyboard();
+    resetScroll(Math.max(0, Math.min(window.scrollY, document.documentElement.scrollHeight - window.innerHeight)));
+  }, 120);
+});
 
 // A focused field inside a sheet scrolls into the visible part (not under the keyboard).
 document.addEventListener("focusin", (e) => {

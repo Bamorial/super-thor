@@ -41,6 +41,9 @@ nav button.on { color: var(--accent); border-top-color: var(--accent); }
 
 main { padding: 14px 14px 24px; max-width: 680px; margin: 0 auto; }
 /* the Food tab never gets shorter than the screen, so typing doesn't make the page jump */
+/* every screen is at least as tall as the phone, so the page never shrinks under the
+   current scroll position (iOS then leaves the bottom bar floating) */
+main { min-height: calc(100vh - 52px - 60px - var(--safe-t) - var(--safe-b)); min-height: calc(100dvh - 52px - 60px - var(--safe-t) - var(--safe-b)); }
 main.searching { min-height: calc(100vh - 52px - var(--safe-t)); }
 h2 {
   display: flex; align-items: center; gap: 8px; margin: 26px 0 8px;
