@@ -7,6 +7,7 @@ Track food, workouts, weight and steps. A web app you add to your iPhone home sc
 
 - **Meals:** build a meal from the ingredients you cooked with (300 g chicken + 200 g rice + …) and get the total kcal.
   Log it by portion, or by grams if you weigh the finished food.
+- **Built-in foods:** about 200 common foods (vegetables, fruit, meat and fish, dairy, grains, legumes and nuts, sauces, snacks, drinks, alcohol) with standard per-100 g values, browsable by category. Updates add new built-in foods without touching yours.
 - **Food:** your own food list with values per **100 g**, **100 ml** or **1 piece** (egg = 72 kcal per piece → log "3").
   Drinks have an alcohol % and count grams of alcohol and standard drinks.
 - **Training:** your workouts (e.g. Push day) with exercises, started with one tap and pre-filled with last time's numbers.

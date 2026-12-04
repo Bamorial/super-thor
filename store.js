@@ -7,6 +7,7 @@ const DB = "better-thor";
 const STORE = "kv";
 const KEY = "state";
 export const VERSION = 1;
+const SEED_VERSION = 2; // bump when FOODS gets new built-in foods
 
 export const uid = () => (crypto.randomUUID ? crypto.randomUUID() : Date.now().toString(36) + Math.random().toString(36).slice(2));
 
@@ -62,8 +63,20 @@ async function idbPut(v) {
 }
 
 function seed(s) {
+  s.seedV = SEED_VERSION;
   s.foods = FOODS.map((f) => ({ id: uid(), ...f }));
   s.exercises = EXERCISES.map((e) => ({ id: uid(), ...e }));
+}
+
+/** Add built-in foods that came with an update. Foods with the same name are left alone. */
+function addNewFoods(s) {
+  const byName = new Map(s.foods.map((f) => [f.name.toLowerCase(), f]));
+  for (const f of FOODS) {
+    const have = byName.get(f.name.toLowerCase());
+    if (!have) s.foods.push({ id: uid(), ...f });
+    else if (!have.cat && have.unit === f.unit) have.cat = f.cat; // a built-in food from before categories
+  }
+  s.seedV = SEED_VERSION;
 }
 
 export async function load() {
@@ -79,6 +92,9 @@ export async function load() {
   replace(data);
   if (!data) {
     seed(S);
+    flush();
+  } else if ((S.seedV || 1) < SEED_VERSION) {
+    addNewFoods(S);
     flush();
   }
   navigator.storage?.persist?.().catch(() => {});
@@ -119,6 +135,7 @@ export function restore(text) {
   const data = j && j.app === "better-thor" ? j.data : null;
   if (!data || !Array.isArray(data.foods) || !Array.isArray(data.log)) throw new Error("This is not a thor backup file");
   replace({ ...data, active: null });
+  if ((S.seedV || 1) < SEED_VERSION) addNewFoods(S);
   flush();
 }
 

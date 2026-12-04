@@ -3,6 +3,7 @@ import * as C from "./calc.js";
 import { S, load, save, flush, uid, backupJSON, restore, resetAll } from "./store.js";
 import { chart, resetCharts, bindCharts } from "./chart.js";
 import { THEMES, applyTheme } from "./themes.js";
+import { CATEGORIES } from "./seed.js";
 
 // ------------------------------------------------------------------ helpers
 
@@ -45,6 +46,7 @@ let range = 30;
 let strengthEx = null;
 let foodQuery = "";
 let foodTab = "foods";
+let foodCat = "all";
 let trainTab = "workouts";
 
 // derived data, rebuilt after every change
@@ -266,10 +268,11 @@ const VIEWS = {
         : `<div class="card small muted" style="margin-top:12px">Cooked something? Add the ingredients you used and thor adds up the kcal. Then log it by portion, or by grams if you weigh the finished food.</div>`;
       return h;
     }
-    const q = foodQuery.trim().toLowerCase();
-    const foods = S.foods.filter((f) => matches(f.name, q)).sort((a, b) => a.name.localeCompare(b.name));
-    return h + `<div class="search"><div class="inline"><input id="fq" placeholder="Search your foods" value="${esc(foodQuery)}" data-in="foodSearch" autocomplete="off"><button class="btn primary" data-a="newFood">+ New</button></div></div>
-      <div class="list" id="food-list">${foodRows(foods, "editFood") || emptyNew()}</div>
+    const used = new Set(S.foods.map((f) => f.cat || "mine"));
+    const cats = [["all", "All"], ...(used.has("mine") ? [["mine", "Mine"]] : []), ...CATEGORIES.filter(([k]) => used.has(k))];
+    return h + `<div class="search"><div class="inline"><input id="fq" placeholder="Search ${S.foods.length} foods" value="${esc(foodQuery)}" data-in="foodSearch" autocomplete="off"><button class="btn primary" data-a="newFood">+ New</button></div>
+      <div class="cats">${cats.map(([k, l]) => `<button class="chip ${foodCat === k ? "on" : ""}" data-a="foodCat" data-v="${k}">${l}</button>`).join("")}</div></div>
+      <div class="list" id="food-list">${libraryRows()}</div>
       <div class="tiny muted">Values are per 100 g, per 100 ml or per piece.</div>`;
   },
 
@@ -449,7 +452,14 @@ function foodRow(f, action) {
   const [u, c] = f.abv > 0 ? ["drink", "warn"] : UNIT_BADGE[f.unit];
   return `<button class="item" data-a="${action}" data-id="${f.id}"><div class="grow"><div class="t ellipsis">${esc(f.name)}</div><div class="s ellipsis">${foodSub(f)}</div></div><div class="k">${f0(f.kcal)}<div class="unit" style="color:var(--${c})">kcal / ${f.abv > 0 ? "100 ml" : u}</div></div></button>`;
 }
-const foodRows = (foods, action) => foods.slice(0, 80).map((f) => foodRow(f, action)).join("");
+const foodRows = (foods, action) => foods.slice(0, 300).map((f) => foodRow(f, action)).join("");
+/** Food tab list: search + category, alphabetical. Searching looks in every category. */
+function libraryRows() {
+  const q = foodQuery.trim().toLowerCase();
+  const inCat = (f) => q || foodCat === "all" || (foodCat === "mine" ? !f.cat : f.cat === foodCat);
+  const list = S.foods.filter((f) => inCat(f) && matches(f.name, q)).sort((a, b) => a.name.localeCompare(b.name));
+  return list.length ? list.map((f) => foodRow(f, "editFood")).join("") : emptyNew();
+}
 const emptyNew = () => `<button class="empty" data-a="newFood" data-log="1">No match. Tap to create it.</button>`;
 
 // ------------------------------------------------------------------ meals (recipes)
@@ -964,6 +974,12 @@ const A = {
   },
 
   // meals
+  foodCat: (d) => {
+    foodCat = d.v;
+    document.querySelectorAll("[data-a=foodCat]").forEach((b) => b.classList.toggle("on", b.dataset.v === d.v));
+    $("food-list").innerHTML = libraryRows();
+    resetScroll();
+  },
   foodTab: (d) => {
     foodTab = d.v;
     changed();
@@ -1317,8 +1333,7 @@ const IN = {
   foodSearch: (el) => {
     foodQuery = el.value;
     window.scrollTo(0, 0);
-    const q = foodQuery.trim().toLowerCase();
-    $("food-list").innerHTML = foodRows(S.foods.filter((f) => matches(f.name, q)).sort((a, b) => a.name.localeCompare(b.name)), "editFood") || emptyNew();
+    $("food-list").innerHTML = libraryRows();
   },
   pickSearch: (el) => {
     pick.q = el.value;

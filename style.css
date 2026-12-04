@@ -270,3 +270,8 @@ svg.chart .cur-dot { stroke: var(--bg); stroke-width: 1.5; }
 .item .k { text-align: right; flex-shrink: 0; min-width: 64px; font-variant-numeric: tabular-nums; }
 .item .k:has(.unit) { min-width: 92px; }
 .item .k .unit { margin-top: 1px; }
+
+/* food categories: one scrolling row of chips under the search box */
+.cats { display: flex; gap: 6px; margin-top: 10px; overflow-x: auto; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
+.cats::-webkit-scrollbar { display: none; }
+.cats .chip { flex-shrink: 0; white-space: nowrap; }
