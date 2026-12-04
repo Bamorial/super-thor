@@ -2,6 +2,10 @@
 // bg: page · surf: raised · line: borders · text · muted · accent (buttons, links)
 // good / warn / bad: signals · p / c / f: protein, carbs, fat
 export const THEMES = {
+  ink: { name: "Ink", bg: "#0e0e0e", surf: "#161616", line: "#262626", text: "#f2f2f2", muted: "#8a8a8a", accent: "#c8f542", good: "#c8f542", warn: "#e8c547", bad: "#ff5c5c", p: "#c8f542", c: "#f2f2f2", f: "#8a8a8a" },
+  forge: { name: "Forge", bg: "#171412", surf: "#201c19", line: "#2f2925", text: "#efe6da", muted: "#9a8d7f", accent: "#ff6a2b", good: "#ff6a2b", warn: "#f2b33d", bad: "#ff4d4d", p: "#ff6a2b", c: "#efe6da", f: "#9a8d7f" },
+  journal: { name: "Journal", bg: "#f3efe6", surf: "#faf7f0", line: "#d8d1c2", text: "#1c1b19", muted: "#6b655a", accent: "#2c46d8", good: "#2c46d8", warn: "#9a6a00", bad: "#c62828", p: "#2c46d8", c: "#1c1b19", f: "#6b655a" },
+  terminal: { name: "Terminal", bg: "#0b0c0b", surf: "#111311", line: "#262a26", text: "#cfd3cc", muted: "#868c85", accent: "#ffb000", good: "#ffb000", warn: "#d9c27a", bad: "#ff5f56", p: "#ffb000", c: "#cfd3cc", f: "#868c85" },
   "dark-plus": { name: "Dark+", bg: "#1e1e1e", surf: "#252526", line: "#3c3c3c", text: "#d4d4d4", muted: "#858585", accent: "#569cd6", good: "#4ec9b0", warn: "#dcdcaa", bad: "#f48771", p: "#c586c0", c: "#ce9178", f: "#9cdcfe" },
   "light-plus": { name: "Light+", bg: "#ffffff", surf: "#f3f3f3", line: "#e2e2e2", text: "#1f1f1f", muted: "#6e6e6e", accent: "#0066b8", good: "#098658", warn: "#a76b00", bad: "#cd3131", p: "#af00db", c: "#a31515", f: "#0070c1" },
   "github-dark": { name: "GitHub Dark", bg: "#0d1117", surf: "#161b22", line: "#30363d", text: "#e6edf3", muted: "#7d8590", accent: "#2f81f7", good: "#3fb950", warn: "#d29922", bad: "#f85149", p: "#bc8cff", c: "#ffa657", f: "#79c0ff" },
@@ -16,12 +20,27 @@ export const THEMES = {
   "solarized-light": { name: "Solarized Light", bg: "#fdf6e3", surf: "#eee8d5", line: "#e0d9c3", text: "#586e75", muted: "#93a1a1", accent: "#268bd2", good: "#859900", warn: "#b58900", bad: "#dc322f", p: "#d33682", c: "#cb4b16", f: "#2aa198" },
 };
 
-export function applyTheme(key) {
+// Styles: layout, type and shape. Each starts with its own palette, and any theme works with any style.
+// Every style except Classic is "calm": one accent plus greys, red only for "over".
+export const STYLES = {
+  ink: { name: "Ink", theme: "ink", hint: "Bold and quiet" },
+  forge: { name: "Forge", theme: "forge", hint: "Warm, Norse, gym" },
+  journal: { name: "Journal", theme: "journal", hint: "Paper and serif" },
+  terminal: { name: "Terminal", theme: "terminal", hint: "Like thor in the shell" },
+  classic: { name: "Classic", theme: "dark-plus", hint: "Every color" },
+};
+
+let current = THEMES["dark-plus"];
+/** The colors in use right now (charts read these). */
+export const palette = () => current;
+
+export function applyTheme(key, style = "classic") {
   const t = THEMES[key] || THEMES["dark-plus"];
+  current = style === "classic" ? t : { ...t, good: t.accent, p: t.accent, c: t.text, f: t.muted, warn: t.muted };
   const r = document.documentElement.style;
-  for (const k of ["bg", "surf", "line", "text", "muted", "accent", "good", "warn", "bad", "p", "c", "f"]) r.setProperty(`--${k}`, t[k]);
+  for (const k of ["bg", "surf", "line", "text", "muted", "accent", "good", "warn", "bad", "p", "c", "f"]) r.setProperty(`--${k}`, current[k]);
+  document.documentElement.dataset.style = STYLES[style] ? style : "classic";
   const light = parseInt(t.bg.slice(1, 3), 16) > 128;
-  r.setProperty("color-scheme", light ? "light" : "dark");
   document.documentElement.style.colorScheme = light ? "light" : "dark";
   document.querySelector('meta[name="theme-color"]')?.setAttribute("content", t.bg);
 }

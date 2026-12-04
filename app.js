@@ -2,7 +2,7 @@
 import * as C from "./calc.js";
 import { S, load, save, flush, uid, backupJSON, restore, resetAll } from "./store.js";
 import { chart, resetCharts, bindCharts } from "./chart.js";
-import { THEMES, applyTheme } from "./themes.js";
+import { THEMES, STYLES, applyTheme as setLook, palette } from "./themes.js";
 import { CATEGORIES } from "./seed.js";
 
 // ------------------------------------------------------------------ helpers
@@ -19,7 +19,8 @@ const f2 = (v) => (Math.round((v || 0) * 100) / 100).toFixed(2);
 const sgn = (v, s) => (v > 0 ? "+" : v < 0 ? "−" : "") + s;
 const val = (id) => $(id)?.value ?? "";
 const hm = () => new Date().toTimeString().slice(0, 5);
-const col = (k) => (THEMES[S.theme] || THEMES["dark-plus"])[k];
+const col = (k) => palette()[k];
+const applyTheme = (key) => setLook(key, S.style);
 const plural = (n, w) => `${n} ${w}${n === 1 ? "" : "s"}`;
 
 function dateLabel(d) {
@@ -224,17 +225,24 @@ const VIEWS = {
     if (S.active) h += `<button class="banner" data-a="nav" data-v="train"><span>Workout in progress</span><span>Open ›</span></button>`;
     if (!S.profile.set || !S.weights.length) h += `<button class="banner" data-a="${S.profile.set ? "editWeight" : "nav"}" data-v="settings"><span>${S.profile.set ? "Add your weight" : "Set your age, height and sex"}</span><span>›</span></button>`;
     if (needsBackup()) h += `<button class="banner warn" data-a="backup"><span>Back up your data</span><span>Save file ›</span></button>`;
-    h += `<div class="big3"><div><b>${f0(d.eat.kcal)}</b><span>Eaten</span></div><div><b>${f0(d.burn)}</b><span>Burned</span></div>
+    const pct = Math.min(100, (d.eat.kcal / c.target) * 100);
+    if (S.style === "classic")
+      h += `<div class="big3"><div><b>${f0(d.eat.kcal)}</b><span>Eaten</span></div><div><b>${f0(d.burn)}</b><span>Burned</span></div>
       <div><b class="${left < 0 ? "bad" : "good"}">${f0(Math.abs(left))}</b><span>${left < 0 ? "Over goal" : "Left"}</span></div></div>
-      <div class="bar"><i style="width:${Math.min(100, (d.eat.kcal / c.target) * 100)}%;background:var(--${left < 0 ? "bad" : "good"})"></i></div>
+      <div class="bar"><i style="width:${pct}%;background:var(--${left < 0 ? "bad" : "good"})"></i></div>
       <div class="small muted" style="margin:6px 0 12px">Goal ${f0(c.target)} kcal · ${C.PHASES[S.goal.phase].label.toLowerCase()}</div>`;
+    else
+      h += `<div class="hero"><div class="hero-l">${left < 0 ? "kcal over" : "kcal left"}</div><div class="hero-n${left < 0 ? " bad" : ""}">${f0(Math.abs(left))}</div>
+      <div class="hero-s">of ${f0(c.target)} · ${C.PHASES[S.goal.phase].label.toLowerCase()}</div>
+      <div class="bar hero-bar"><i style="width:${pct}%${left < 0 ? ";background:var(--bad)" : ""}"></i></div>
+      <div class="hero-3"><span><b>${f0(d.eat.kcal)}</b>eaten</span><span><b>${f0(d.burn)}</b>burned</span><span><b class="${d.balance <= 0 ? "" : "bad"}">${sgn(d.balance, f0(Math.abs(d.balance)))}</b>balance</span></div></div>`;
     const alc = d.eat.alcohol;
     h += `<div class="card"><div class="macros">${macro("Protein", d.eat.protein, c.protein, "p")}${macro("Carbs", d.eat.carbs, 0, "c", d.eat.kcal)}${macro("Fat", d.eat.fat, 0, "f", d.eat.kcal)}</div>
       ${alc > 0 ? `<div class="kv total"><span>Alcohol</span><span class="${alc >= C.HEAVY_DAY_G ? "bad" : "warn"}">${f0(alc)} g · ${f1(alc / C.STD_DRINK_G)} drinks · ${f0(alc * 7)} kcal</span></div>` : ""}</div>`;
 
     const entries = S.log.filter((e) => e.date === date).sort((a, b) => (a.time < b.time ? -1 : 1));
     const rows = entries.length
-      ? entries.map((e) => `<button class="item" data-a="editEntry" data-id="${e.id}"><div class="grow"><div class="t ellipsis">${esc(e.name)}${e.mealId ? `<span class="badge" style="color:var(--p)">meal</span>` : ""}</div><div class="s">${amountText(e)} · ${e.time}</div></div><div class="k">${f0(e.kcal)}</div></button>`).join("")
+      ? entries.map((e) => `<button class="item" data-a="editEntry" data-id="${e.id}"><span class="tm">${e.time}</span><div class="grow"><div class="t ellipsis">${esc(e.name)}${e.mealId ? `<span class="badge" style="color:var(--p)">meal</span>` : ""}</div><div class="s">${amountText(e)}<span class="st"> · ${e.time}</span></div></div><div class="k">${f0(e.kcal)}</div></button>`).join("")
       : `<button class="empty" data-a="addFood">Nothing logged. Tap to add food.</button>`;
     h += sec("c", "Food", entries.length ? `${f0(d.eat.kcal)} kcal` : "", rows, (entries.length ? act("togglePartial", S.partial[date] ? "◐ partial" : "● full day") : "") + act("addFood", "+ Add"));
 
@@ -431,7 +439,8 @@ const VIEWS = {
       <div class="card" style="margin-top:12px"><div class="kv"><span>Maintenance</span><span>${f0(c.maintenance)} kcal · ${c.measured ? "measured" : "estimated"}</span></div>
       <div class="kv total"><span>Daily goal</span><span>${f0(c.target)} kcal · ${f0(c.protein)} g protein</span></div></div>`;
 
-    h += `<h2>Theme</h2><div class="themes">${Object.entries(THEMES).map(([k, t]) => `<button class="theme ${S.theme === k ? "on" : ""}" data-a="setTheme" data-v="${k}" style="background:${t.bg};color:${t.text};border-color:${t.line}"><div class="sw">${["accent", "good", "warn", "bad", "p"].map((x) => `<i style="background:${t[x]}"></i>`).join("")}</div><span>${t.name}</span></button>`).join("")}</div>`;
+    h += `<h2>Style</h2><div class="styles">${Object.entries(STYLES).map(([k, st]) => { const t = THEMES[st.theme]; return `<button class="stylep st-${k} ${S.style === k ? "on" : ""}" data-a="setStyle" data-v="${k}" style="background:${t.bg};color:${t.text};border-color:${t.line}"><b style="color:${t.accent}">811</b><span>${st.name}</span><small style="color:${t.muted}">${st.hint}</small></button>`; }).join("")}</div>`;
+    h += `<h2>Colors</h2><div class="themes">${Object.entries(THEMES).map(([k, t]) => `<button class="theme ${S.theme === k ? "on" : ""}" data-a="setTheme" data-v="${k}" style="background:${t.bg};color:${t.text};border-color:${t.line}"><div class="sw">${(S.style === "classic" ? ["accent", "good", "warn", "bad", "p"] : ["surf", "line", "text", "accent", "bad"]).map((x) => `<i style="background:${t[x]}"></i>`).join("")}</div><span>${t.name}</span></button>`).join("")}</div>`;
 
     h += `<h2>Backup</h2><div class="card small"><div>Your data is stored only on this phone. Save a backup file now and then (to Files, iCloud Drive or AirDrop to your Mac). Deleting the app from the home screen deletes the data.</div>
       <div class="muted" style="margin-top:6px">Last backup: ${S.lastBackup ? dateLabel(S.lastBackup) : "never"}</div></div>
@@ -1304,6 +1313,12 @@ const A = {
     g.rate = g.rates[d.v] ?? C.PHASES[d.v].rate;
     changed();
   },
+  setStyle: (d) => {
+    S.style = d.v;
+    S.theme = STYLES[d.v].theme;
+    applyTheme(S.theme);
+    changed();
+  },
   setTheme: (d) => {
     S.theme = d.v;
     applyTheme(d.v);
@@ -1468,6 +1483,7 @@ document.addEventListener("focusin", (e) => {
 
 bindCharts();
 await load();
+if (!STYLES[S.style]) S.style = "terminal";
 applyTheme(S.theme);
 render();
 if ("serviceWorker" in navigator && location.protocol !== "file:") navigator.serviceWorker.register("sw.js").catch(() => {});

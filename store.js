@@ -16,7 +16,8 @@ function fresh() {
     v: VERSION,
     profile: { sex: "m", age: 30, height: 178, activity: 1.2 },
     goal: { phase: "maintain", rate: 0, protein: 1.8 },
-    theme: "dark-plus",
+    theme: "terminal",
+    style: "terminal", // ink | forge | journal | terminal | classic
     foods: [], // { id, name, unit: g|ml|pc, kcal, protein, carbs, fat, abv }
     log: [], // { id, date, time, foodId, name, unit, amount, kcal, protein, carbs, fat, alcohol }
     meals: [], // { id, name, items: [{ foodId, amount }], portions, cookedG }
@@ -90,6 +91,7 @@ export async function load() {
     } catch {}
   }
   replace(data);
+  if (data && !data.style) S.theme = "terminal"; // first start after the redesign
   if (!data) {
     seed(S);
     flush();
