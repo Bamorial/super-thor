@@ -47,7 +47,7 @@ export function chart({ labels, series, refs = [], fmt = (v) => String(Math.roun
   const color = (s, v, i) => (s.colorFn ? s.colorFn(v, i) : s.color);
   for (const s of series) {
     if (s.type === "bar") {
-      const bw = Math.min(14, Math.max(1, (pw / n) * 0.68));
+      const bw = Math.max(1, (pw / n) * 0.68);
       s.values.forEach((v, i) => {
         if (v == null || !isFinite(v) || v === 0) return;
         const top = y(Math.max(v, 0)), bot = y(Math.min(v, 0));

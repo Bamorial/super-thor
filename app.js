@@ -366,10 +366,7 @@ const VIEWS = {
 
   stats() {
     const first = weightsAsc()[0]?.date ?? "9";
-    // the first day you used thor: charts start there instead of showing empty weeks
-    const start = [first, S.log.reduce((m, e) => (e.date < m ? e.date : m), "9"), S.sessions.reduce((m, x) => (x.date < m ? x.date : m), "9")].sort()[0];
-    const all = C.daysBack(C.localISO(), range);
-    const labels = all.filter((d) => d >= start).length >= 2 ? all.filter((d) => d >= start) : all;
+    const labels = C.daysBack(C.localISO(), range);
     const days = labels.map(day);
     const c = coach();
     let h = `<div class="chips" style="margin-top:0">${[7, 30, 90, 365].map((n) => `<button class="chip ${range === n ? "on" : ""}" data-a="range" data-n="${n}">${n === 365 ? "1 year" : n + " days"}</button>`).join("")}</div>
@@ -386,14 +383,14 @@ const VIEWS = {
     h += chartBox("Weight", tv.length ? `${f1(tv.at(-1))} kg` : "", chart({ labels, series: [{ type: "dots", name: "weigh-in", values: labels.map((d) => wBy[d] ?? null), color: col("muted"), tip: (v) => f1(v) + " kg" }, { type: "line", name: "trend", values: trendVals, color: col("accent"), tip: (v) => f2(v) + " kg" }], fmt: f1 }), [[col("muted"), "weigh-ins"], [col("accent"), "trend"]], "weight");
 
     const eaten = days.map((x) => (x.logged ? x.eat.kcal : null));
-    h += chartBox("Eaten vs burned", "", chart({ labels, series: [{ type: "bar", name: "eaten", values: eaten, color: col("c"), tip: (v) => f0(v) + " kcal" }, { type: "line", name: "burned", values: days.map((x) => (x.d < start ? null : x.burn)), color: col("good"), tip: (v) => f0(v) + " kcal" }, { type: "line", name: "balance", values: days.map((x) => (x.logged ? x.balance : null)), color: "transparent", tip: (v) => `<span class="${v <= 0 ? "good" : "bad"}">${sgn(v, f0(Math.abs(v)))}</span>`, hidden: true }] }), [[col("c"), "eaten"], [col("good"), "burned"]], "inout");
+    h += chartBox("Eaten vs burned", "", chart({ labels, series: [{ type: "bar", name: "eaten", values: eaten, color: col("c"), tip: (v) => f0(v) + " kcal" }, { type: "line", name: "burned", values: days.map((x) => x.burn), color: col("good"), tip: (v) => f0(v) + " kcal" }, { type: "line", name: "balance", values: days.map((x) => (x.logged ? x.balance : null)), color: "transparent", tip: (v) => `<span class="${v <= 0 ? "good" : "bad"}">${sgn(v, f0(Math.abs(v)))}</span>`, hidden: true }] }), [[col("c"), "eaten"], [col("good"), "burned"]], "inout");
 
     const bal = days.map((x) => (x.logged ? x.balance : null));
     const balSum = bal.reduce((s, v) => s + (v || 0), 0);
     h += chartBox("Daily balance", `${sgn(balSum, f0(Math.abs(balSum)))} kcal`, chart({ labels, series: [{ type: "bar", name: "balance", values: bal, colorFn: (v) => (v <= 0 ? col("good") : col("bad")), tip: (v) => `${sgn(v, f0(Math.abs(v)))} kcal · ${sgn(-v / C.KCAL_PER_KG, f2(Math.abs(v / C.KCAL_PER_KG)))} kg` }] }), null, "balance");
 
     let cum = 0;
-    const estLine = days.map((x) => (x.d < start ? null : (cum += x.logged ? x.balance / C.KCAL_PER_KG : 0)));
+    const estLine = days.map((x) => (cum += x.logged ? x.balance / C.KCAL_PER_KG : 0));
     const t0 = tv[0];
     const real = trendVals.map((v) => (v != null && t0 != null ? v - t0 : null));
     h += chartBox("Expected vs real change", `${sgn(cum, f2(Math.abs(cum)))} kg`, chart({ labels, series: [{ type: "line", name: "from calories", values: estLine, color: col("warn"), dash: true, tip: (v) => sgn(v, f2(Math.abs(v))) + " kg" }, { type: "line", name: "real trend", values: real, color: col("accent"), tip: (v) => sgn(v, f2(Math.abs(v))) + " kg" }], fmt: f2 }), [[col("warn"), "from calories"], [col("accent"), "real trend"]], "change");
