@@ -58,8 +58,12 @@ test("maintenance and target", () => {
 });
 
 test("weight trend smooths", () => {
-  const t = C.weightTrend([{ date: "a", kg: 80 }, { date: "b", kg: 82 }]);
-  near(t[1].trend, 80.2, 0.001);
+  // few weigh-ins: weighted average, between the dots
+  const t = C.weightTrend([{ date: "2026-12-03", kg: 103 }, { date: "2026-12-04", kg: 102.9 }, { date: "2026-12-05", kg: 102.3 }]);
+  assert.ok(t[2].trend < 102.9 && t[2].trend > 102.3, String(t[2].trend));
+  // steady loss of 0.1 kg/day with noise: the trend sits on the line, no lag
+  const w = Array.from({ length: 21 }, (_, i) => ({ date: C.addDays("2026-11-01", i), kg: 100 - 0.1 * i + (i % 2 ? 0.4 : -0.4) }));
+  near(C.weightTrend(w).at(-1).trend, 98, 0.25);
 });
 
 test("steps pasted from the Health shortcut", () => {

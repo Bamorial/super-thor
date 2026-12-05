@@ -150,9 +150,41 @@ export function newRecords(session, sessions, exById) {
 // ------------------------------------------------------------------ weight and maintenance
 
 /** Smoothed weight (exponential moving average) so water swings don't hide the trend. */
-export function weightTrend(weightsAsc, alpha = 0.1) {
-  let t = null;
-  return weightsAsc.map((w) => ({ date: w.date, kg: w.kg, trend: (t = t == null ? w.kg : t + alpha * (w.kg - t)) }));
+export const TREND_HALF_LIFE = 7; // days: a weigh-in counts half as much a week later
+const TREND_WINDOW = 28; // days of weigh-ins used for each point
+
+/**
+ * Trend weight on each weigh-in day. Recent weigh-ins count more (half as much after a week).
+ * Few weigh-ins: a weighted average, so the line runs between the dots.
+ * 4+ weigh-ins over 7+ days: a weighted straight-line fit, so the trend doesn't lag behind while you lose.
+ * It never leaves the range of the weigh-ins it is built from.
+ */
+export function weightTrend(weightsAsc) {
+  return weightsAsc.map((w, i) => {
+    const d = dayNum(w.date);
+    const pts = [];
+    for (let j = i; j >= 0; j--) {
+      const age = d - dayNum(weightsAsc[j].date);
+      if (age > TREND_WINDOW) break;
+      pts.push({ x: -age, y: weightsAsc[j].kg, w: 0.5 ** (age / TREND_HALF_LIFE) });
+    }
+    const W = pts.reduce((s, p) => s + p.w, 0);
+    const mx = pts.reduce((s, p) => s + p.w * p.x, 0) / W;
+    const my = pts.reduce((s, p) => s + p.w * p.y, 0) / W;
+    let trend = my;
+    const span = -Math.min(...pts.map((p) => p.x));
+    if (pts.length >= 4 && span >= 7) {
+      let num = 0, den = 0;
+      for (const p of pts) {
+        num += p.w * (p.x - mx) * (p.y - my);
+        den += p.w * (p.x - mx) ** 2;
+      }
+      if (den) trend = my + (num / den) * (0 - mx); // the fitted line at today (x = 0)
+    }
+    const ys = pts.map((p) => p.y);
+    trend = Math.min(Math.max(trend, Math.min(...ys)), Math.max(...ys));
+    return { date: w.date, kg: w.kg, trend };
+  });
 }
 
 /** Least-squares slope of [x, y] points. */

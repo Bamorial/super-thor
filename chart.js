@@ -37,13 +37,17 @@ export function chart({ labels, series, refs = [], fmt = (v) => String(Math.roun
   const x = (i) => L + ((i + 0.5) * pw) / n;
   const y = (v) => T + ((hi - v) / (hi - lo)) * ph;
   let out = "";
-  for (const v of [lo + pad * (bars && lo >= 0 ? 0 : 1), (lo + hi) / 2, hi - pad]) {
-    out += `<line class="grid" x1="${L}" x2="${W - R}" y1="${y(v)}" y2="${y(v)}"/><text x="${L - 4}" y="${y(v) + 3}" text-anchor="end">${fmt(v)}</text>`;
+  const ticks = [lo + pad * (bars && lo >= 0 ? 0 : 1), (lo + hi) / 2, hi - pad];
+  // a small range can make two labels the same ("-0.1, -0.1"): show more decimals then
+  let label = fmt;
+  for (let dp = 1; new Set(ticks.map(label)).size < ticks.length && dp <= 3; dp++) label = (v) => v.toFixed(dp);
+  for (const v of ticks) {
+    out += `<line class="grid" x1="${L}" x2="${W - R}" y1="${y(v)}" y2="${y(v)}"/><text x="${L - 4}" y="${y(v) + 3}" text-anchor="end">${label(v)}</text>`;
   }
   const color = (s, v, i) => (s.colorFn ? s.colorFn(v, i) : s.color);
   for (const s of series) {
     if (s.type === "bar") {
-      const bw = Math.max(1, (pw / n) * 0.68);
+      const bw = Math.min(14, Math.max(1, (pw / n) * 0.68));
       s.values.forEach((v, i) => {
         if (v == null || !isFinite(v) || v === 0) return;
         const top = y(Math.max(v, 0)), bot = y(Math.min(v, 0));
@@ -65,8 +69,8 @@ export function chart({ labels, series, refs = [], fmt = (v) => String(Math.roun
     if (!isFinite(r.value)) continue;
     out += `<line x1="${L}" x2="${W - R}" y1="${y(r.value)}" y2="${y(r.value)}" stroke="${r.color}" stroke-width="1" stroke-dasharray="3 3"/>`;
   }
-  const ticks = n > 2 ? [0, Math.floor((n - 1) / 2), n - 1] : n === 2 ? [0, 1] : [0];
-  for (const i of ticks) out += `<text x="${x(i)}" y="${H - 3}" text-anchor="${i === 0 && n > 1 ? "start" : i === n - 1 && n > 1 ? "end" : "middle"}">${short(labels[i])}</text>`;
+  const xt = n > 2 ? [0, Math.floor((n - 1) / 2), n - 1] : n === 2 ? [0, 1] : [0];
+  for (const i of xt) out += `<text x="${x(i)}" y="${H - 3}" text-anchor="${i === 0 && n > 1 ? "start" : i === n - 1 && n > 1 ? "end" : "middle"}">${short(labels[i])}</text>`;
   const id = ++nextId;
   REG.set(id, { labels, series, refs, fmt, n, x, y, color });
   return `<div class="chart-wrap"><svg class="chart" data-chart="${id}" viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMidYMid meet">${out}<g class="cursor"></g></svg><div class="tip"></div></div>`;
