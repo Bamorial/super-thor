@@ -118,10 +118,19 @@ function coach() {
       weightsAsc().filter((w) => w.date >= win[0] && w.date <= y)
     );
     const formula = C.mean(C.daysBack(y, 14).map((d) => day(d).burn));
+    // what steps + workouts usually add per day: the goal already counts this much
+    const usualActive = C.mean(C.daysBack(y, 14).map((d) => day(d).stepK + day(d).train));
     const maintenance = measured ? measured.kcal : formula;
     const kg = trendAsc().at(-1)?.trend ?? weightAt(today);
-    return { measured, formula, maintenance, kg, target: C.targetKcal(maintenance, kg, S.goal.phase, S.goal.rate, S.profile.sex), protein: (S.goal.protein || 1.8) * kg };
+    return { measured, formula, maintenance, usualActive, kg, target: C.targetKcal(maintenance, kg, S.goal.phase, S.goal.rate, S.profile.sex), protein: (S.goal.protein || 1.8) * kg };
   });
+}
+
+/** A day's goal: the daily goal plus steps and workouts beyond your usual amount, so a long walk earns food. */
+function dayGoal(d) {
+  const c = coach(), x = day(d);
+  const extra = Math.max(0, Math.round(x.stepK + x.train - c.usualActive));
+  return { goal: c.target + extra, extra };
 }
 
 /** kg the energy balance should have cost over n days ending at `end` (logged days only). */
@@ -220,20 +229,22 @@ function dateBlock(iso) {
 const VIEWS = {
   today() {
     const d = day(date), c = coach();
-    const left = c.target - d.eat.kcal;
+    const dg = dayGoal(date);
+    const left = dg.goal - d.eat.kcal;
+    const goalText = dg.extra ? `${f0(c.target)} + ${f0(dg.extra)} extra activity` : `${f0(c.target)}`;
     let h = "";
     if (S.active) h += `<button class="banner" data-a="nav" data-v="train"><span>Workout in progress</span><span>Open ›</span></button>`;
     if (!S.profile.set || !S.weights.length) h += `<button class="banner" data-a="${S.profile.set ? "editWeight" : "nav"}" data-v="settings"><span>${S.profile.set ? "Add your weight" : "Set your age, height and sex"}</span><span>›</span></button>`;
     if (needsBackup()) h += `<button class="banner warn" data-a="backup"><span>Back up your data</span><span>Save file ›</span></button>`;
-    const pct = Math.min(100, (d.eat.kcal / c.target) * 100);
+    const pct = Math.min(100, (d.eat.kcal / dg.goal) * 100);
     if (S.style === "classic")
       h += `<div class="big3"><div><b>${f0(d.eat.kcal)}</b><span>Eaten</span></div><div><b>${f0(d.burn)}</b><span>Burned</span></div>
       <div><b class="${left < 0 ? "bad" : "good"}">${f0(Math.abs(left))}</b><span>${left < 0 ? "Over goal" : "Left"}</span></div></div>
       <div class="bar"><i style="width:${pct}%;background:var(--${left < 0 ? "bad" : "good"})"></i></div>
-      <div class="small muted" style="margin:6px 0 12px">Goal ${f0(c.target)} kcal · ${C.PHASES[S.goal.phase].label.toLowerCase()}</div>`;
+      <div class="small muted" style="margin:6px 0 12px">Goal ${goalText} kcal · ${C.PHASES[S.goal.phase].label.toLowerCase()}</div>`;
     else
       h += `<div class="hero"><div class="hero-l">${left < 0 ? "kcal over" : "kcal left"}</div><div class="hero-n${left < 0 ? " bad" : ""}">${f0(Math.abs(left))}</div>
-      <div class="hero-s">of ${f0(c.target)} · ${C.PHASES[S.goal.phase].label.toLowerCase()}</div>
+      <div class="hero-s">of ${goalText} · ${C.PHASES[S.goal.phase].label.toLowerCase()}</div>
       <div class="bar hero-bar"><i style="width:${pct}%${left < 0 ? ";background:var(--bad)" : ""}"></i></div>
       <div class="hero-3"><span><b>${f0(d.eat.kcal)}</b>eaten</span><span><b>${f0(d.burn)}</b>burned</span><span><b class="${d.balance <= 0 ? "" : "bad"}">${sgn(d.balance, f0(Math.abs(d.balance)))}</b>balance</span></div></div>`;
     const alc = d.eat.alcohol;
@@ -374,6 +385,7 @@ const VIEWS = {
     h += `<div class="card"><div class="kv"><span>Maintenance</span><span>${f0(c.maintenance)} kcal <span class="muted">${c.measured ? "measured" : "estimated"}</span></span></div>
       ${c.measured ? `<div class="kv"><span>Weight trend</span><span>${sgn(c.measured.kgPerWeek, f2(Math.abs(c.measured.kgPerWeek)))} kg/week</span></div>` : `<div class="tiny muted">Log full days and weigh in a few times a week. After about 2–3 weeks thor measures your real maintenance.</div>`}
       <div class="kv total"><span>Daily goal</span><span>${f0(c.target)} kcal · ${f0(c.protein)} g protein</span></div>
+      <div class="tiny muted">Counts your usual ${f0(c.usualActive)} kcal a day from steps and workouts. Anything you burn above that is added to that day's goal.</div>
       <button class="link" data-a="nav" data-v="settings" style="margin-top:6px">Change goal ›</button></div>`;
 
     h += `<div class="tiny muted" style="margin:-2px 0 8px">Tap or drag sideways on a chart to see the exact values of a day.</div><div class="charts">`;
