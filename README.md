@@ -15,7 +15,7 @@ Track food, workouts, weight and steps. A web app you add to your iPhone home sc
 - **Body:** weight with a smoothed trend, steps (typed in or pasted from an Apple Health Shortcut).
 - **Stats:** tap or drag sideways on any chart to read the exact values of a day. Charts: weight, eaten vs burned, daily balance, expected vs real weight change, protein, alcohol, steps, training, strength. Tap ⓘ under a chart for how to read it.
 - **Copy for AI:** in Stats, copies the selected range (7 days to 1 year) as a prompt: your profile, goal, every food and meal with times, recipes, workouts, steps, weight and alcohol, plus questions for nutrition advice. Paste it into ChatGPT or Claude.
-- **Goal:** lose / maintain / gain at a % of body weight per week (each goal remembers its own rate). Maintenance is measured from your own data after 2–3 weeks.
+- **Goal:** lose / maintain / gain at a % of body weight per week (each goal remembers its own rate). Each day's goal is what you burned that day (resting + that day's steps and workouts) minus your deficit. After 2–3 weeks the resting part is corrected from your real weight change.
 - **Themes:** Dark+, Light+, GitHub Dark, One Dark Pro, Dracula, Monokai, Tokyo Night, Catppuccin, Nord, Gruvbox, Solarized.
 
 ## The math
@@ -30,8 +30,8 @@ Track food, workouts, weight and steps. A web app you add to your iPhone home sc
 | Est. 1-rep max | kg × (1 + reps / 30) |
 | Alcohol | ml × % × 0.789 g/ml; 10 g = 1 standard drink; 7 kcal/g |
 | Weight trend | exponential average, α = 0.1 |
-| Maintenance (measured) | average intake on full days − weight slope × 7700, over 21 days |
-| Goal | maintenance ± rate % × kg × 7700 / 7, never below 1500 (men) / 1200 (women) |
+| Maintenance (measured) | average intake on full days − weight slope × 7700, over 21 days; the gap to the formula burn corrects the resting burn |
+| Day's goal | resting burn + that day's steps + workouts ± rate % × kg × 7700 / 7, never below 1500 (men) / 1200 (women) |
 
 MET − 1 is used so exercise isn't counted twice with the resting burn.
 
