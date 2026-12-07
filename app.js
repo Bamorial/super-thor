@@ -161,10 +161,10 @@ function focusLastIngredient() {
 // ------------------------------------------------------------------ rendering
 
 const INFO = {
-  weight: "Dots are your weigh-ins. The line is your trend: an average of your recent weigh-ins (a weigh-in counts half as much a week later), so daily water swings don't move it much. With 4+ weigh-ins over a week it follows the direction you're heading, so it doesn't lag behind. Judge progress by the line, not by single dots. After your last weigh-in the line turns dashed: that part is not measured, it's where your logged calories say you should be. Weigh in to replace it with the real trend.",
+  weight: "Dots: what the scale said (real, but water and food swing it up to 1–2 kg a day). Solid line: smoothed weight, an average of your recent weigh-ins (a weigh-in counts half as much a week later), so it shows your real direction. It stops at your last weigh-in. Dashed line: predicted from the calories you logged since then, not measured. Weigh in to replace it.",
   inout: "Bars: what you ate. Line: what you burned (resting + steps + training). Bars below the line mean a deficit.",
   balance: "Eaten minus burned for each day. Green below zero = deficit (losing). Red above zero = surplus (gaining). Days you didn't log, or marked as partial, are left out.",
-  change: "Dashed: the weight change your logged days should cause (7700 kcal ≈ 1 kg; below zero = losing). Partial days are left out. Solid: how your trend weight really moved since the start of the period. If they drift apart, your logging or the burn estimate is off. The measured maintenance corrects for that.",
+  change: "Dashed: the change your logged calories predict (7700 kcal ≈ 1 kg; below zero = losing). Partial days are left out. Solid: how your smoothed weight (from the scale) really moved since the start of the period. If they drift apart, your logging or the burn estimate is off. The measured maintenance corrects for that.",
   protein: "Protein per day. The dashed line is your target (g per kg of body weight). Hitting it most days keeps your muscle while you lose fat.",
   alcohol: "Grams of pure alcohol per day. 10 g = 1 standard drink. Red bars are heavy days (60 g or more). Alcohol has 7 kcal per gram and is counted in your calories.",
   steps: "Steps per day. Dashed line: your average for the period. Each 1000 steps adds about 0.5 kcal per kg of body weight to your burn.",
@@ -248,12 +248,12 @@ function weightChart(labels, title, right) {
   });
   if (!any && labels.includes(last)) expected.fill(null);
   const series = [
-    { type: "dots", name: "weigh-in", values: labels.map((d) => by[d] ?? null), color: col("muted"), tip: (v) => f1(v) + " kg" },
-    { type: "line", name: "trend", values: trend, color: col("accent"), tip: (v) => f2(v) + " kg" },
-    { type: "line", name: "expected", values: expected, color: col("accent"), dash: true, tip: (v, i) => (labels[i] === last ? null : f2(v) + " kg") },
+    { type: "dots", name: "scale", values: labels.map((d) => by[d] ?? null), color: col("muted"), tip: (v) => f1(v) + " kg" },
+    { type: "line", name: "smoothed", values: trend, color: col("accent"), tip: (v) => f2(v) + " kg" },
+    { type: "line", name: "predicted", values: expected, color: col("accent"), dash: true, tip: (v, i) => (labels[i] === last ? null : f2(v) + " kg") },
   ];
-  const legend = [[col("muted"), "weigh-ins"], [col("accent"), "trend"]];
-  if (expected.some((v) => v != null)) legend.push([col("muted"), "- - expected from calories"]);
+  const legend = [[col("muted"), "scale"], [col("accent"), "smoothed weight"]];
+  if (expected.some((v) => v != null)) legend.push([col("muted"), "- - predicted from calories"]);
   return chartBox(title, right, chart({ labels, series, fmt: f1 }), legend, "weight");
 }
 
@@ -436,7 +436,7 @@ const VIEWS = {
     const estLine = days.map((x) => (cum += x.logged ? x.balance / C.KCAL_PER_KG : 0));
     const t0 = tv[0];
     const real = trendVals.map((v) => (v != null && t0 != null ? v - t0 : null));
-    h += chartBox("Expected vs real change", `${sgn(cum, f2(Math.abs(cum)))} kg`, chart({ labels, series: [{ type: "line", name: "from calories", values: estLine, color: col("warn"), dash: true, tip: (v) => sgn(v, f2(Math.abs(v))) + " kg" }, { type: "line", name: "real trend", values: real, color: col("accent"), tip: (v) => sgn(v, f2(Math.abs(v))) + " kg" }], fmt: f2 }), [[col("warn"), "from calories"], [col("accent"), "real trend"]], "change");
+    h += chartBox("Expected vs real change", `${sgn(cum, f2(Math.abs(cum)))} kg`, chart({ labels, series: [{ type: "line", name: "predicted from calories", values: estLine, color: col("warn"), dash: true, tip: (v) => sgn(v, f2(Math.abs(v))) + " kg" }, { type: "line", name: "smoothed weight", values: real, color: col("accent"), tip: (v) => sgn(v, f2(Math.abs(v))) + " kg" }], fmt: f2 }), [[col("warn"), "predicted from calories"], [col("accent"), "smoothed weight"]], "change");
 
     const prot = days.map((x) => (x.logged ? x.eat.protein : null));
     h += chartBox("Protein", `avg ${f0(C.mean(prot.filter((v) => v != null)))} g`, chart({ labels, series: [{ type: "bar", name: "protein", values: prot, color: col("p"), tip: (v) => f0(v) + " g" }], refs: [{ value: c.protein, color: col("text"), name: "target" }] }), null, "protein");
