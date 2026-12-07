@@ -94,8 +94,10 @@ function show(svg, clientX) {
     const col = c.color(s, v, i);
     if (s.type !== "bar" && !s.hidden) g += `<circle cx="${cx}" cy="${c.y(v)}" r="3.5" fill="${col}" class="cur-dot"/>`;
     if (s.noTip || seen.has(s.name)) continue;
+    const text = s.tip ? s.tip(v, i) : c.fmt(v);
+    if (text == null) continue; // the series has nothing to say about this day
     seen.add(s.name);
-    rows += `<div><i style="background:${col}"></i>${s.name ? `<span>${s.name}</span>` : ""}<b>${s.tip ? s.tip(v, i) : c.fmt(v)}</b></div>`;
+    rows += `<div><i style="background:${col}"></i>${s.name ? `<span>${s.name}</span>` : ""}<b>${text}</b></div>`;
   }
   for (const ref of c.refs) if (ref.name && isFinite(ref.value)) rows += `<div><i style="background:${ref.color}"></i><span>${ref.name}</span><b>${c.fmt(ref.value)}</b></div>`;
   if (!seen.size) rows = `<div class="none">no data</div>` + rows;

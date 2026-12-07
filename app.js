@@ -161,7 +161,7 @@ function focusLastIngredient() {
 // ------------------------------------------------------------------ rendering
 
 const INFO = {
-  weight: "Dots are your weigh-ins. The line is your trend: an average of your recent weigh-ins (a weigh-in counts half as much a week later), so daily water swings don't move it much. With 4+ weigh-ins over a week it follows the direction you're heading, so it doesn't lag behind. Judge progress by the line, not by single dots.",
+  weight: "Dots are your weigh-ins. The line is your trend: an average of your recent weigh-ins (a weigh-in counts half as much a week later), so daily water swings don't move it much. With 4+ weigh-ins over a week it follows the direction you're heading, so it doesn't lag behind. Judge progress by the line, not by single dots. After your last weigh-in the line turns dashed: that part is not measured, it's where your logged calories say you should be. Weigh in to replace it with the real trend.",
   inout: "Bars: what you ate. Line: what you burned (resting + steps + training). Bars below the line mean a deficit.",
   balance: "Eaten minus burned for each day. Green below zero = deficit (losing). Red above zero = surplus (gaining). Days you didn't log, or marked as partial, are left out.",
   change: "Dashed: the weight change your logged days should cause (7700 kcal ≈ 1 kg; below zero = losing). Partial days are left out. Solid: how your trend weight really moved since the start of the period. If they drift apart, your logging or the burn estimate is off. The measured maintenance corrects for that.",
@@ -226,6 +226,35 @@ function ago(iso) {
 function dateBlock(iso) {
   const d = new Date(iso + "T12:00Z");
   return `<div class="dateblock"><b>${d.getUTCDate()}</b><span>${d.toLocaleDateString("en-GB", { weekday: "short", timeZone: "UTC" })}</span></div>`;
+}
+
+/**
+ * Weight chart: weigh-in dots, the trend line up to your last weigh-in, and after that a dashed
+ * "expected" line that keeps going with the calorie balance of the days you logged since.
+ */
+function weightChart(labels, title, right) {
+  const ws = weightsAsc();
+  const by = Object.fromEntries(ws.map((x) => [x.date, x.kg]));
+  const first = ws[0]?.date ?? "9", last = ws.at(-1)?.date ?? "";
+  const trend = labels.map((d) => (d >= first && d <= last ? trendAt(d) : null));
+  let exp = null, any = false;
+  const expected = labels.map((d) => {
+    if (!last || d < last) return null;
+    if (d === last) return (exp = trendAt(last));
+    const x = day(d);
+    if (x.logged) exp += x.balance / C.KCAL_PER_KG;
+    any = true;
+    return exp;
+  });
+  if (!any && labels.includes(last)) expected.fill(null);
+  const series = [
+    { type: "dots", name: "weigh-in", values: labels.map((d) => by[d] ?? null), color: col("muted"), tip: (v) => f1(v) + " kg" },
+    { type: "line", name: "trend", values: trend, color: col("accent"), tip: (v) => f2(v) + " kg" },
+    { type: "line", name: "expected", values: expected, color: col("accent"), dash: true, tip: (v, i) => (labels[i] === last ? null : f2(v) + " kg") },
+  ];
+  const legend = [[col("muted"), "weigh-ins"], [col("accent"), "trend"]];
+  if (expected.some((v) => v != null)) legend.push([col("muted"), "- - expected from calories"]);
+  return chartBox(title, right, chart({ labels, series, fmt: f1 }), legend, "weight");
 }
 
 const VIEWS = {
@@ -358,7 +387,7 @@ const VIEWS = {
     let h = sec("accent", `Weight · ${dateLabel(date)}`, t ? `${f1(t.trend)} kg` : "",
       `<div class="sec-b"><div class="inline"><input id="bw" inputmode="decimal" placeholder="${t ? f1(t.kg) : "kg"}" value="${w ? f1(w.kg) : ""}"><button class="btn primary" data-a="saveWeight">Save</button></div>
       ${t ? `<div class="small muted" style="margin-top:8px">Trend ${f1(t.trend)} kg${weekAgo != null && tr.length > 2 ? ` · ${sgn(t.trend - weekAgo, f2(Math.abs(t.trend - weekAgo)))} kg in 7 days` : ""}</div>` : ""}</div>
-      ${chartBox("Last 60 days", "", chart({ labels, series: [{ type: "dots", name: "weigh-in", values: labels.map((d) => byDate[d] ?? null), color: col("muted"), tip: (v) => f1(v) + " kg" }, { type: "line", name: "trend", values: labels.map((d) => (d >= (weightsAsc()[0]?.date ?? "9") ? trendAt(d) : null)), color: col("accent"), tip: (v) => f1(v) + " kg" }], fmt: f1 }), [[col("muted"), "weigh-ins"], [col("accent"), "trend"]], "weight")}
+      ${weightChart(labels, "Last 60 days", "")}
       ${recent.map((x) => `<button class="item" data-a="deleteWeight" data-id="${x.id}"><div class="grow">${dateLabel(x.date)}</div><div class="k">${f1(x.kg)} kg</div><span class="muted">✕</span></button>`).join("")}`);
 
     const sl = C.daysBack(C.localISO(), 14);
@@ -391,16 +420,17 @@ const VIEWS = {
 
     h += `<div class="tiny muted" style="margin:-2px 0 8px">Tap or drag sideways on a chart to see the exact values of a day.</div><div class="charts">`;
     const wBy = Object.fromEntries(S.weights.map((x) => [x.date, x.kg]));
-    const trendVals = labels.map((d) => (d >= first ? trendAt(d) : null));
+    const lastW = weightsAsc().at(-1)?.date ?? "";
+    const trendVals = labels.map((d) => (d >= first && d <= lastW ? trendAt(d) : null));
     const tv = trendVals.filter((v) => v != null);
-    h += chartBox("Weight", tv.length ? `${f1(tv.at(-1))} kg` : "", chart({ labels, series: [{ type: "dots", name: "weigh-in", values: labels.map((d) => wBy[d] ?? null), color: col("muted"), tip: (v) => f1(v) + " kg" }, { type: "line", name: "trend", values: trendVals, color: col("accent"), tip: (v) => f2(v) + " kg" }], fmt: f1 }), [[col("muted"), "weigh-ins"], [col("accent"), "trend"]], "weight");
+    h += weightChart(labels, "Weight", tv.length ? `${f1(tv.at(-1))} kg` : "");
 
     const eaten = days.map((x) => (x.logged ? x.eat.kcal : null));
     h += chartBox("Eaten vs burned", "", chart({ labels, series: [{ type: "bar", name: "eaten", values: eaten, color: col("c"), tip: (v) => f0(v) + " kcal" }, { type: "line", name: "burned", values: days.map((x) => x.burn), color: col("good"), tip: (v) => f0(v) + " kcal" }, { type: "line", name: "balance", values: days.map((x) => (x.logged ? x.balance : null)), color: "transparent", tip: (v) => `<span class="${v <= 0 ? "good" : "bad"}">${sgn(v, f0(Math.abs(v)))}</span>`, hidden: true }] }), [[col("c"), "eaten"], [col("good"), "burned"]], "inout");
 
     const bal = days.map((x) => (x.logged ? x.balance : null));
     const balSum = bal.reduce((s, v) => s + (v || 0), 0);
-    h += chartBox("Daily balance", `${sgn(balSum, f0(Math.abs(balSum)))} kcal`, chart({ labels, series: [{ type: "bar", name: "balance", values: bal, colorFn: (v) => (v <= 0 ? col("good") : col("bad")), tip: (v) => `${sgn(v, f0(Math.abs(v)))} kcal · ${sgn(-v / C.KCAL_PER_KG, f2(Math.abs(v / C.KCAL_PER_KG)))} kg` }] }), null, "balance");
+    h += chartBox("Daily balance", `${sgn(balSum, f0(Math.abs(balSum)))} kcal`, chart({ labels, series: [{ type: "bar", name: "balance", values: bal, colorFn: (v) => (v <= 0 ? col("good") : col("bad")), tip: (v) => `${sgn(v, f0(Math.abs(v)))} kcal · ${sgn(v, f2(Math.abs(v / C.KCAL_PER_KG)))} kg` }] }), null, "balance");
 
     let cum = 0;
     const estLine = days.map((x) => (cum += x.logged ? x.balance / C.KCAL_PER_KG : 0));
