@@ -41,8 +41,8 @@
     .btn.sm { padding: 8px 16px; font-size: 14px; }
 
     /* hero */
-    .hero { padding: 54px 0 40px; display: grid; gap: 48px; align-items: center; }
-    @media (min-width: 900px) { .hero { grid-template-columns: 1.1fr .9fr; padding: 90px 0 70px; } }
+    .hero { padding-top: 54px; padding-bottom: 40px; display: grid; gap: 48px; align-items: center; }
+    @media (min-width: 900px) { .hero { grid-template-columns: 1.1fr .9fr; padding-top: 90px; padding-bottom: 70px; } }
     .pill { display: inline-block; background: var(--accent-s); color: var(--accent-d); font-weight: 600; font-size: 13px; padding: 6px 12px; border-radius: 999px; margin-bottom: 18px; }
     h1 { font-size: clamp(38px, 6vw, 62px); line-height: 1.04; letter-spacing: -.035em; font-weight: 800; margin-bottom: 20px; }
     h1 em { font-style: normal; background: linear-gradient(90deg, #f59e0b, #f97316); -webkit-background-clip: text; background-clip: text; color: transparent; }
@@ -70,6 +70,22 @@
     .s-row:first-of-type { border-top: 0; }
     .s-row span { color: var(--muted); }
 
+    .phone .shot { display: block; width: 100%; height: auto; border-radius: 36px; }
+    /* style gallery */
+    .gallery { display: grid; grid-auto-flow: column; grid-auto-columns: 62%; gap: 18px; overflow-x: auto; scroll-snap-type: x mandatory; padding: 30px 22px 26px; margin: 0 -22px; scrollbar-width: none; }
+    .gallery::-webkit-scrollbar { display: none; }
+    @media (min-width: 700px) { .gallery { grid-auto-columns: 34%; } }
+    @media (min-width: 1000px) { .gallery { grid-auto-flow: row; grid-template-columns: repeat(5, 1fr); overflow: visible; padding: 34px 0 10px; margin: 0; } }
+    .gallery figure { scroll-snap-align: center; text-align: center; }
+    .mini-phone { background: #0f1012; border-radius: 30px; padding: 7px; box-shadow: 0 24px 50px -24px rgba(0, 0, 0, .45); transition: transform .35s cubic-bezier(.2, .7, .2, 1); }
+    .mini-phone img { display: block; width: 100%; height: auto; border-radius: 24px; }
+    .gallery figure:hover .mini-phone { transform: translateY(-6px); }
+    .gallery figcaption { margin-top: 14px; }
+    .swipe { font-size: 13px; color: var(--muted); margin-top: 6px; }
+    @media (min-width: 1000px) { .swipe { display: none; } }
+    .gallery figcaption b { display: block; font-size: 17px; }
+    .gallery figcaption span { font-size: 14px; color: var(--muted); }
+    .gallery .def { display: inline-block; font-size: 11px; font-weight: 700; color: var(--accent-d); background: var(--accent-s); padding: 2px 8px; border-radius: 99px; margin-left: 6px; vertical-align: 2px; }
     /* sections */
     section { padding: 70px 0; }
     .eyebrow { color: var(--accent-d); font-weight: 700; font-size: 14px; letter-spacing: .02em; margin-bottom: 10px; }
@@ -198,7 +214,7 @@
 <body>
   <nav id="nav"><div class="wrap">
     <img src="../icon-180.png" alt=""><b>thor</b>
-    <div class="links"><a href="#features">Features</a><a href="#privacy">Privacy</a><a href="#install">Install</a><a class="btn dark sm" href="../">Open app</a></div>
+    <div class="links"><a href="#features">Features</a><a href="#styles">Styles</a><a href="#privacy">Privacy</a><a href="#install">Install</a><a class="btn dark sm" href="../">Open app</a></div>
   </div></nav>
 
   <header class="wrap hero">
@@ -210,26 +226,7 @@
       <div class="trust rv" style="--d:.2s"><span>Data stays on your phone</span><span>Works offline</span><span>No sign-up</span></div>
     </div>
     <div class="rv" style="--d:.15s">
-      <div class="phone"><div class="screen">
-        <div class="s-date">Today <small>Tue 8 Dec</small></div>
-        <div class="s-card">
-          <div class="s-l">kcal left</div>
-          <div class="s-n num" data-count="580">580</div>
-          <div class="s-s">of 1,610 + 770 from today's steps</div>
-          <div class="bar"><i style="--w:76%"></i></div>
-          <div class="s-3"><div>eaten<b class="num">1,800</b></div><div>burned<b class="num">2,830</b></div><div>balance<b class="num" style="color:var(--good)">−1,030</b></div></div>
-        </div>
-        <div class="s-card">
-          <div class="s-row"><span>Breakfast · oats, banana</span><b>420</b></div>
-          <div class="s-row"><span>Lunch · chicken &amp; rice</span><b>690</b></div>
-          <div class="s-row"><span>Snack · greek yogurt</span><b>180</b></div>
-          <div class="s-row"><span>Dinner · salmon bowl</span><b>510</b></div>
-        </div>
-        <div class="s-card">
-          <div class="s-l" style="margin-bottom:6px">Protein</div>
-          <div class="bar"><i style="--w:88%;background:var(--good)"></i></div>
-        </div>
-      </div></div>
+      <div class="phone"><img class="shot" src="img/ink.webp" width="390" height="844" alt="thor Today screen: 875 kcal left of 1,650 plus 520 from activity"></div>
     </div>
   </header>
 
@@ -337,6 +334,22 @@
     </div>
   </section>
 
+  <section id="styles" style="padding-top:20px">
+    <div class="wrap">
+      <div class="eyebrow rv">Make it yours</div>
+      <h2 class="rv">Five styles. Sixteen color themes.</h2>
+      <p class="sub rv">Bold, warm, paper-like, a terminal or every color at once. Switch any time in settings, and mix any style with any color theme.</p>
+      <div class="gallery">
+        <figure class="rv"><div class="mini-phone"><img src="img/ink.webp" width="390" height="844" loading="lazy" alt="Ink style"></div><figcaption><b>Ink<span class="def">default</span></b><span>Bold and quiet</span></figcaption></figure>
+        <figure class="rv" style="--d:.06s"><div class="mini-phone"><img src="img/forge.webp" width="390" height="844" loading="lazy" alt="Forge style"></div><figcaption><b>Forge</b><span>Warm, Norse, gym</span></figcaption></figure>
+        <figure class="rv" style="--d:.12s"><div class="mini-phone"><img src="img/journal.webp" width="390" height="844" loading="lazy" alt="Journal style"></div><figcaption><b>Journal</b><span>Paper and serif</span></figcaption></figure>
+        <figure class="rv" style="--d:.18s"><div class="mini-phone"><img src="img/terminal.webp" width="390" height="844" loading="lazy" alt="Terminal style"></div><figcaption><b>Terminal</b><span>Like a shell</span></figcaption></figure>
+        <figure class="rv" style="--d:.24s"><div class="mini-phone"><img src="img/classic.webp" width="390" height="844" loading="lazy" alt="Classic style"></div><figcaption><b>Classic</b><span>Every color</span></figcaption></figure>
+      </div>
+      <p class="swipe">Swipe to see all five →</p>
+    </div>
+  </section>
+
   <section style="padding-top:20px">
     <div class="wrap">
       <div class="eyebrow rv">And everything else</div>
@@ -347,7 +360,7 @@
         <div class="card mini rv" style="--d:.1s"><div class="e">📈</div><b>Honest charts</b><span>Eaten vs burned, daily balance, protein, steps, alcohol. Tap any day for the exact numbers.</span></div>
         <div class="card mini rv"><div class="e">🍺</div><b>Alcohol counted</b><span>Drinks by % and ml, with standard drinks and heavy days flagged.</span></div>
         <div class="card mini rv" style="--d:.05s"><div class="e">✈️</div><b>Works offline</b><span>Gym basement, plane, anywhere. It's on your phone.</span></div>
-        <div class="card mini rv" style="--d:.1s"><div class="e">🎨</div><b>Make it yours</b><span>5 styles and 16 color themes, light and dark.</span></div>
+        <div class="card mini rv" style="--d:.1s"><div class="e">🏋️</div><b>Workout templates</b><span>Save your routines and start one in one tap, with last time's numbers filled in.</span></div>
       </div>
     </div>
   </section>

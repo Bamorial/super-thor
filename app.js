@@ -1599,7 +1599,7 @@ document.addEventListener("focusin", (e) => {
 
 bindCharts();
 await load();
-if (!STYLES[S.style]) S.style = "terminal";
+if (!STYLES[S.style]) S.style = "ink";
 applyTheme(S.theme);
 render();
 if ("serviceWorker" in navigator && location.protocol !== "file:") navigator.serviceWorker.register("sw.js").catch(() => {});
