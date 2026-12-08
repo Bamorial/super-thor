@@ -402,3 +402,4 @@ html:not([data-style="classic"]) .card[style*="border-top"] { border-top-color: 
 /* target weight card */
 .target-bar { margin: 2px 0 10px; }
 a.btn { text-decoration: none; color: inherit; } a.btn.primary { color: var(--bg); }
+.install-box { border-color: var(--accent); margin-bottom: 12px; } .install-box ol { padding-left: 18px; margin: 4px 0 0; } .install-box li { margin: 2px 0; }

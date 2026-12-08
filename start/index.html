@@ -87,7 +87,7 @@
     .gallery figcaption span { font-size: 14px; color: var(--muted); }
     .gallery .def { display: inline-block; font-size: 11px; font-weight: 700; color: var(--accent-d); background: var(--accent-s); padding: 2px 8px; border-radius: 99px; margin-left: 6px; vertical-align: 2px; }
     /* sections */
-    section { padding: 70px 0; }
+    section { padding: 70px 0; scroll-margin-top: 40px; }
     .eyebrow { color: var(--accent-d); font-weight: 700; font-size: 14px; letter-spacing: .02em; margin-bottom: 10px; }
     h2 { font-size: clamp(30px, 4.2vw, 46px); line-height: 1.08; letter-spacing: -.03em; font-weight: 800; margin-bottom: 16px; max-width: 760px; }
     .sub { color: var(--muted); font-size: 18px; max-width: 640px; }
@@ -181,6 +181,7 @@
     .install li { counter-increment: n; position: relative; padding: 9px 0 9px 40px; }
     .install li::before { content: counter(n); position: absolute; left: 0; top: 8px; width: 26px; height: 26px; border-radius: 99px; background: var(--text); color: #fff; font-size: 13px; font-weight: 700; display: grid; place-items: center; }
     kbd { font: inherit; font-size: .92em; font-weight: 600; background: var(--soft); border: 1px solid var(--line); border-radius: 7px; padding: 1px 7px; white-space: nowrap; }
+    .desk { display: none; } @media (pointer: fine) and (min-width: 900px) { .desk { display: block; } }
     .note { font-size: 14px; color: var(--muted); margin-top: 14px; }
 
     .health { margin-top: 18px; display: grid; gap: 18px; align-items: center; }
@@ -214,7 +215,7 @@
 <body>
   <nav id="nav"><div class="wrap">
     <img src="../icon-180.png" alt=""><b>thor</b>
-    <div class="links"><a href="#features">Features</a><a href="#styles">Styles</a><a href="#privacy">Privacy</a><a href="#install">Install</a><a class="btn dark sm" href="../">Open app</a></div>
+    <div class="links"><a href="#features">Features</a><a href="#styles">Styles</a><a href="#privacy">Privacy</a><a href="#install">Install</a><a class="btn dark sm" href="#install">Install</a></div>
   </div></nav>
 
   <header class="wrap hero">
@@ -222,7 +223,7 @@
       <div class="pill rv">Free · no account · no ads</div>
       <h1 class="rv" style="--d:.05s">The tracker that <em>learns your body</em>, not the other way around.</h1>
       <p class="lead rv" style="--d:.1s">thor tells you exactly how much you can still eat today, raises it when you move, and learns your real metabolism from your weigh-ins. Everything stays on your phone.</p>
-      <div class="cta rv" style="--d:.15s"><a class="btn dark" href="../">Open thor, it's free →</a><a class="btn light" href="#install">Install in 30 seconds</a></div>
+      <div class="cta rv" style="--d:.15s"><a class="btn dark" href="#install">Install thor, it's free ↓</a><a class="btn light" href="#features">See how it works</a></div>
       <div class="trust rv" style="--d:.2s"><span>Data stays on your phone</span><span>Works offline</span><span>No sign-up</span></div>
     </div>
     <div class="rv" style="--d:.15s">
@@ -386,12 +387,13 @@
     <div class="wrap">
       <div class="eyebrow rv">Install</div>
       <h2 class="rv">On your home screen in 30 seconds.</h2>
-      <p class="sub rv">No App Store. thor is a web app you add to your home screen, and then it opens and works like any other app.</p>
+      <p class="sub rv">No App Store. thor is a web app you add to your home screen, and then it opens and works like any other app. Install it before you start: in a normal browser tab your data could be wiped when the browser's data is cleared.</p>
+      <p class="note rv desk">On a computer? Open <b>bamorial.github.io/super-thor/start</b> on your phone. thor is made for your phone.</p>
       <div class="install">
         <div class="card rv">
           <h3>📱 iPhone</h3>
           <ol>
-            <li>Open <a href="../">thor</a> in <b>Safari</b>. Inside Instagram or WhatsApp? Open the link in Safari first.</li>
+            <li>Open thor in <b>Safari</b>. Inside Instagram or WhatsApp? Open this page in Safari first.<br><a class="btn dark sm" href="../" style="margin-top:8px">Open thor ↗</a></li>
             <li>Tap <kbd>Share</kbd>, the square with the arrow.</li>
             <li>Tap <kbd>Add to Home Screen</kbd>, then <kbd>Add</kbd>.</li>
             <li>Open thor from your home screen.</li>
@@ -400,14 +402,14 @@
         <div class="card rv" style="--d:.08s">
           <h3>🤖 Android</h3>
           <ol>
-            <li>Open <a href="../">thor</a> in <b>Chrome</b>.</li>
+            <li>Open thor in <b>Chrome</b>.<br><a class="btn dark sm" href="../" style="margin-top:8px">Open thor ↗</a></li>
             <li>Tap <kbd>⋮</kbd> in the corner.</li>
             <li>Tap <kbd>Install app</kbd> or <kbd>Add to home screen</kbd>.</li>
             <li>Open thor from your home screen.</li>
           </ol>
         </div>
       </div>
-      <p class="note rv">Install from the app page, not this one, so the icon opens thor.</p>
+      <p class="note rv">Add thor from the app page (the Open thor button), not from this page, so the icon opens thor. Then always open thor from the icon.</p>
 
       <div class="card rv health">
         <div><h3>👟 Steps from Apple Health in 2 taps</h3>
@@ -429,9 +431,9 @@
   </section>
 
   <div class="wrap final">
-    <h2 class="rv">Start today. It's free.</h2>
+    <h2 class="rv">Install it today. It's free.</h2>
     <p class="sub rv">No sign-up, no ads, no catch. Just you, your plate and your progress.</p>
-    <div class="cta rv"><a class="btn dark" href="../">Open thor →</a><a class="btn light" href="#install">How to install</a></div>
+    <div class="cta rv"><a class="btn dark" href="#install">Install thor ↑</a></div>
   </div>
 
   <footer><div class="wrap"><span>thor · free, private, on your phone</span><span>Estimates, not medical advice. Talk to a doctor before big diet changes.</span></div></footer>

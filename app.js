@@ -173,6 +173,26 @@ function targetCard() {
     ${pace}${info("target")}</div>`);
 }
 
+// ------------------------------------------------------------------ install
+// In a browser tab the data can be cleared with the browser's data, so ask people to add thor
+// to the home screen. The installed app has its own storage: browser data doesn't move over.
+const installed = () => matchMedia("(display-mode: standalone)").matches || navigator.standalone === true;
+const isIOS = () => /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+let installEvent = null, installLater = false;
+addEventListener("beforeinstallprompt", (e) => { e.preventDefault(); installEvent = e; if (view === "today" && S.log) render(); }); // S.log: only once the data is loaded
+function installBox() {
+  if (installed() || installLater) return "";
+  const has = S.log?.length || S.weights?.length || S.sessions?.length;
+  const how = installEvent ? `<button class="btn primary" data-a="install">Install thor</button>`
+    : isIOS() ? `<ol class="small"><li>Tap <b>Share</b> (the square with the arrow) in Safari.</li><li>Tap <b>Add to Home Screen</b>, then <b>Add</b>.</li><li>Open thor from your home screen.</li></ol>`
+    : `<div class="small">Use your browser's menu: <b>Install app</b> or <b>Add to home screen</b>. Then open thor from the new icon.</div>`;
+  return `<div class="card install-box"><b>Install thor to keep your data safe</b>
+    <div class="small muted" style="margin:4px 0 8px">You're using thor in a browser tab. Clearing browser data would delete everything. Installed, it works like a normal app.</div>
+    ${how}
+    ${has ? `<div class="tiny muted" style="margin-top:8px">The installed app starts empty. To keep what you logged here: ⚙ → Save backup, then Restore it in the installed app.</div>` : ""}
+    <button class="link" data-a="installLater" style="margin-top:8px">Not now</button></div>`;
+}
+
 /** A day's goal: the resting goal plus that day's steps and workouts. */
 function dayGoal(d) {
   const c = coach(), x = day(d);
@@ -309,7 +329,7 @@ const VIEWS = {
     const dg = dayGoal(date);
     const left = dg.goal - d.eat.kcal;
     const goalText = dg.active ? `${f0(dg.base)} + ${f0(dg.active)} activity` : `${f0(dg.base)}`;
-    let h = "";
+    let h = installBox();
     if (S.active) h += `<button class="banner" data-a="nav" data-v="train"><span>Workout in progress</span><span>Open ›</span></button>`;
     if (!S.profile.set || !S.weights.length) h += `<button class="banner" data-a="${S.profile.set ? "editWeight" : "nav"}" data-v="settings"><span>${S.profile.set ? "Add your weight" : "Set your age, height and sex"}</span><span>›</span></button>`;
     if (needsBackup()) h += `<button class="banner warn" data-a="backup"><span>Back up your data</span><span>Save file ›</span></button>`;
@@ -972,6 +992,17 @@ async function pasteSteps() {
 }
 
 const A = {
+  install: async () => {
+    if (!installEvent) return;
+    installEvent.prompt();
+    await installEvent.userChoice.catch(() => {});
+    installEvent = null;
+    render();
+  },
+  installLater: () => {
+    installLater = true;
+    render();
+  },
   nav: (d) => {
     view = d.v;
     closeSheet();
