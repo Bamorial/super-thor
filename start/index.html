@@ -1,0 +1,126 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#0b0c0b">
+  <meta name="description" content="thor: calories, weight and workouts. Free, no account, no ads. Your data stays on your phone.">
+  <meta property="og:title" content="thor: calories, weight and workouts">
+  <meta property="og:description" content="Free, no account, no ads. Your data stays on your phone.">
+  <meta property="og:image" content="https://bamorial.github.io/super-thor/icon-512.png">
+  <link rel="icon" href="../icon.svg">
+  <link rel="apple-touch-icon" href="../icon-180.png">
+  <title>thor: calories, weight and workouts</title>
+  <style>
+    :root { --bg: #0b0c0b; --surf: #121412; --line: #262a26; --text: #d6d8d2; --muted: #7d827b; --accent: #ffb000; }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html { background: var(--bg); color: var(--text); font: 15px/1.6 ui-monospace, "SF Mono", Menlo, Consolas, monospace; -webkit-text-size-adjust: 100%; }
+    body { max-width: 560px; margin: 0 auto; padding: max(28px, env(safe-area-inset-top)) 22px max(40px, env(safe-area-inset-bottom)); }
+    a { color: var(--accent); }
+    header { display: flex; align-items: center; gap: 12px; margin-bottom: 44px; }
+    header img { width: 36px; height: 36px; border-radius: 8px; }
+    header b { font-size: 18px; }
+    header span { color: var(--muted); font-size: 13px; margin-left: auto; }
+    h1 { font-size: 28px; line-height: 1.25; font-weight: 700; margin-bottom: 14px; letter-spacing: -0.01em; }
+    h1 em { color: var(--accent); font-style: normal; }
+    .lead { color: var(--muted); margin-bottom: 26px; }
+    .cta { display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 40px; }
+    .btn { display: inline-block; padding: 12px 18px; border: 1px solid var(--accent); color: var(--accent); text-decoration: none; font-weight: 700; }
+    .btn.primary { background: var(--accent); color: var(--bg); }
+    h2 { font-size: 15px; font-weight: 700; margin: 44px 0 14px; }
+    h2::before { content: "## "; color: var(--accent); }
+    .card { border: 1px solid var(--line); background: var(--surf); padding: 16px 18px; }
+    .demo .l { color: var(--muted); font-size: 12px; text-transform: lowercase; }
+    .demo .n { font-size: 44px; font-weight: 700; color: var(--accent); line-height: 1.1; }
+    .demo .s { color: var(--muted); font-size: 13px; margin-bottom: 12px; }
+    .bar { height: 8px; background: repeating-linear-gradient(90deg, var(--line) 0 6px, transparent 6px 9px); margin-bottom: 12px; position: relative; }
+    .bar i { position: absolute; inset: 0 auto 0 0; width: 76%; background: repeating-linear-gradient(90deg, var(--accent) 0 6px, transparent 6px 9px); }
+    .demo .r { display: flex; justify-content: space-between; font-size: 13px; }
+    .demo .r span { color: var(--muted); }
+    ul, ol { list-style: none; }
+    li { padding: 9px 0; border-bottom: 1px dashed var(--line); }
+    li:last-child { border-bottom: 0; }
+    li b { color: var(--text); }
+    li small { display: block; color: var(--muted); font-size: 13px; }
+    ul li::before { content: "> "; color: var(--accent); }
+    ol { counter-reset: n; }
+    ol li { counter-increment: n; padding-left: 30px; position: relative; }
+    ol li::before { content: counter(n); position: absolute; left: 0; color: var(--bg); background: var(--accent); width: 20px; height: 20px; text-align: center; font-size: 12px; line-height: 20px; top: 11px; font-weight: 700; }
+    .private li::before { content: "✓ "; }
+    .os { color: var(--muted); font-size: 13px; margin: 18px 0 4px; }
+    .note { color: var(--muted); font-size: 13px; margin-top: 12px; }
+    kbd { font: inherit; border: 1px solid var(--line); padding: 0 5px; color: var(--text); white-space: nowrap; }
+    footer { margin-top: 50px; color: var(--muted); font-size: 12px; border-top: 1px solid var(--line); padding-top: 16px; }
+  </style>
+</head>
+<body>
+  <header><img src="../icon-180.png" alt=""><b>thor</b><span>free · no ads · no account</span></header>
+
+  <h1>Calories, weight and workouts.<br><em>Your data never leaves your phone.</em></h1>
+  <p class="lead">A simple tracker that learns how much you really burn and tells you how much you can still eat today. No sign-up, no subscription, no tracking.</p>
+  <div class="cta"><a class="btn primary" href="../">Open thor →</a><a class="btn" href="#install">How to install</a></div>
+
+  <div class="card demo">
+    <div class="l">kcal left</div>
+    <div class="n">580</div>
+    <div class="s">of 1,610 + 770 from today's steps</div>
+    <div class="bar"><i></i></div>
+    <div class="r"><div><span>eaten</span> 1,800</div><div><span>burned</span> 2,830</div><div><span>balance</span> −1,030</div></div>
+  </div>
+
+  <h2>Your data stays with you</h2>
+  <ul class="private">
+    <li><b>Stored only on your phone.</b><small>There is no server and no database. Nobody, not even the maker, can see what you log.</small></li>
+    <li><b>No account, no email, no ads, no trackers.</b><small>Open it and start logging.</small></li>
+    <li><b>Works offline.</b><small>In the gym basement or on a plane.</small></li>
+    <li><b>Your backup is a file you keep.</b><small>Save it to iCloud Drive or Files and restore it on a new phone.</small></li>
+  </ul>
+
+  <h2>What it does</h2>
+  <ul>
+    <li><b>Food log</b><small>Per 100 g, 100 ml or per piece. 200+ foods built in, add your own, save meals and recipes. Alcohol is counted too.</small></li>
+    <li><b>A daily goal that moves with you</b><small>Steps and workouts raise what you can eat that day. Walk 15,000 steps, earn that extra snack.</small></li>
+    <li><b>Learns your real burn</b><small>After 2–3 weeks of logging and weighing in, thor corrects its estimate from how your weight really changed.</small></li>
+    <li><b>Smoothed weight</b><small>Daily scale swings are averaged out, so you see where you're really going.</small></li>
+    <li><b>Target weight</b><small>Progress in %, kg left, and the date you'll get there at your plan and at your real pace.</small></li>
+    <li><b>Workouts</b><small>Sets, reps, kg and minutes. Templates, personal records and estimated 1-rep max.</small></li>
+    <li><b>Charts</b><small>Weight, eaten vs burned, daily balance, protein, alcohol, steps and strength. Tap any day for exact numbers.</small></li>
+    <li><b>Steps from Apple Health</b><small>A small Shortcut copies your steps, then one tap pastes them in.</small></li>
+    <li><b>AI advice</b><small>Copy a summary of your days and paste it into any AI chat for a review.</small></li>
+    <li><b>Your look</b><small>5 styles and 16 color themes.</small></li>
+  </ul>
+
+  <h2 id="install">Install</h2>
+  <p class="note" style="margin-top:0">thor is a web app: you add it to your home screen and it works like a normal app. No App Store needed.</p>
+  <p class="os">iPhone</p>
+  <ol>
+    <li>Open <a href="../">thor</a> in <b>Safari</b>. If you're inside Instagram, WhatsApp etc., open the link in Safari first.</li>
+    <li>Tap <kbd>Share</kbd> (the square with an arrow).</li>
+    <li>Scroll down and tap <kbd>Add to Home Screen</kbd>, then <kbd>Add</kbd>.</li>
+    <li>Open thor from the new icon on your home screen.</li>
+  </ol>
+  <p class="os">Android</p>
+  <ol>
+    <li>Open <a href="../">thor</a> in <b>Chrome</b>.</li>
+    <li>Tap <kbd>⋮</kbd> → <kbd>Add to home screen</kbd> (or <kbd>Install app</kbd>).</li>
+    <li>Open thor from the new icon.</li>
+  </ol>
+  <p class="note">Install from the app page, not from this page, so the icon opens thor.</p>
+
+  <h2>Get started</h2>
+  <ol>
+    <li><b>Set yourself up.</b><small>Tap ⚙ and enter sex, age, height and your goal: lose, maintain or gain, how fast, and a target weight.</small></li>
+    <li><b>Log what you eat.</b><small>Every day, as complete as you can. If you miss something, mark the day as partial so it doesn't skew the numbers.</small></li>
+    <li><b>Weigh in most mornings.</b><small>After the toilet, before eating. The more weigh-ins, the better the trend.</small></li>
+    <li><b>Add steps and workouts.</b><small>Your goal for the day goes up as you move.</small></li>
+    <li><b>Give it 2–3 weeks.</b><small>thor then knows your real burn and your goal fits you, not a formula.</small></li>
+  </ol>
+
+  <h2>Keep a backup</h2>
+  <div class="card">Your data lives only in the app on your phone. Deleting the icon deletes it. Now and then tap <kbd>⚙</kbd> → <kbd>Save backup</kbd> and save the file to iCloud Drive or Files. To move to a new phone, use <kbd>Restore</kbd>.</div>
+
+  <div class="cta" style="margin-top:36px"><a class="btn primary" href="../">Open thor →</a></div>
+
+  <footer>thor is free and keeps everything on your device. It gives estimates, not medical advice. Talk to a doctor before big diet changes.</footer>
+</body>
+</html>
