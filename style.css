@@ -398,3 +398,6 @@ html:not([data-style="classic"]) .card[style*="border-top"] { border-top-color: 
 [data-style="terminal"] .sec-a { padding-left: 6px; }
 [data-style="journal"] .hero-3 { gap: 16px; font-size: 12px; margin-bottom: 4px; }
 [data-style="journal"] .hero-3 b { font-size: 15px; }
+
+/* target weight card */
+.target-bar { margin: 2px 0 10px; }

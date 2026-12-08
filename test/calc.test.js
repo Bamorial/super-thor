@@ -75,3 +75,16 @@ test("steps pasted from the Health shortcut", () => {
   assert.deepEqual(C.parseSteps("Dec 2, 2026 at 12:00 AM 9000"), [["2026-12-02", 9000]]);
   assert.deepEqual(C.parseSteps("hello"), []);
 });
+
+test("target weight progress and time left", () => {
+  const g = C.goalProgress({ phase: "cut", startKg: 105, targetKg: 95, nowKg: 102.5, planPct: 0.5, paceKgWeek: -0.6 });
+  near(g.pct, 25, 0.01);
+  near(g.left, 7.5, 0.01);
+  near(g.weeksPlan, 15.1, 0.2); // 0.5 %/week of a shrinking weight
+  near(g.weeksPace, 12.5, 0.01);
+  assert.equal(C.goalProgress({ phase: "cut", startKg: 105, targetKg: 95, nowKg: 102, planPct: 0.5, paceKgWeek: 0.2 }).weeksPace, null);
+  assert.equal(C.goalProgress({ phase: "cut", startKg: 105, targetKg: 95, nowKg: 94.8, planPct: 0.5, paceKgWeek: -0.5 }).done, true);
+  const b = C.goalProgress({ phase: "bulk", startKg: 70, targetKg: 75, nowKg: 71, planPct: 0.25, paceKgWeek: 0.2 });
+  near(b.pct, 20, 0.01);
+  near(b.weeksPace, 20, 0.01);
+});

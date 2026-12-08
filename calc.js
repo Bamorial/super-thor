@@ -228,6 +228,24 @@ export function targetKcal(maintenance, kg, phase, ratePct, sex) {
   return Math.round(Math.max(sex === "f" ? 1200 : 1500, t) / 10) * 10;
 }
 
+/**
+ * Progress toward a target weight. Weights are smoothed (trend) values.
+ * planPct: the goal rate in % of body weight per week. paceKgWeek: how fast you really moved lately (null if unknown).
+ * Returns pct done (0–100), kg left, and weeks left at the plan and at your real pace (null when it never gets there).
+ */
+export function goalProgress({ phase, startKg, targetKg, nowKg, planPct, paceKgWeek }) {
+  const dir = phase === "cut" ? -1 : 1;
+  const total = (targetKg - startKg) * dir;
+  const left = Math.max(0, (targetKg - nowKg) * dir);
+  const pct = total > 0 ? Math.min(100, Math.max(0, ((total - left) / total) * 100)) : left === 0 ? 100 : 0;
+  const r = Math.min(Math.max(0, planPct || 0), PHASES[phase]?.max ?? 0) / 100;
+  // the plan is a % of your weight each week, so the kg per week shrink (cut) or grow (bulk) as you go
+  const weeksPlan = left === 0 ? 0 : r > 0 ? Math.log(targetKg / nowKg) / Math.log(1 + dir * r) : null;
+  const toward = paceKgWeek != null ? paceKgWeek * dir : 0;
+  const weeksPace = left === 0 ? 0 : toward > 0.01 ? left / toward : null;
+  return { pct, left, done: left === 0, weeksPlan, weeksPace };
+}
+
 // ------------------------------------------------------------------ steps pasted from Health
 
 const MONTHS = ["jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec"];

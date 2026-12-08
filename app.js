@@ -128,6 +128,50 @@ function coach() {
   });
 }
 
+/** Target weight for the current goal (lose / gain): progress and time left. Null when none is set. */
+function target() {
+  return once("target", () => {
+    const g = S.goal;
+    const t = g.targets?.[g.phase];
+    if (g.phase === "maintain" || !t?.kg) return null;
+    const now = coach().kg;
+    // your real pace: the straight line through the last 4 weeks of weigh-ins
+    const since = C.addDays(C.localISO(), -28);
+    const ws = weightsAsc().filter((w) => w.date >= since);
+    const span = ws.length ? C.dayNum(ws.at(-1).date) - C.dayNum(ws[0].date) : 0;
+    const pace = ws.length >= 3 && span >= 10 ? C.slope(ws.map((w) => [C.dayNum(w.date), w.kg])) * 7 : null;
+    const start = t.start || now;
+    const p = C.goalProgress({ phase: g.phase, startKg: start, targetKg: t.kg, nowKg: now, planPct: g.rate, paceKgWeek: pace });
+    const planKgWeek = ((g.phase === "cut" ? -1 : 1) * Math.min(g.rate, C.PHASES[g.phase].max) * now) / 100;
+    return { ...p, kg: t.kg, start, startDate: t.date, now, pace, planKgWeek };
+  });
+}
+const etaDate = (weeks) => {
+  const d = new Date(C.addDays(C.localISO(), Math.round(weeks * 7)) + "T12:00");
+  return d.toLocaleDateString("en-GB", { day: "numeric", month: "short", ...(weeks > 45 ? { year: "numeric" } : {}) });
+};
+const weeksText = (w) => (w < 1.5 ? `${Math.max(1, Math.round(w * 7))} days` : `${Math.round(w)} weeks`);
+
+/** The target card: progress bar, kg left, and when you get there at your plan and at your real pace. */
+function targetCard() {
+  const g = S.goal;
+  if (g.phase === "maintain") return "";
+  const t = target();
+  if (!t) return sec("accent", "Target", "", `<div class="sec-b small muted">Set a target weight to see your progress and when you'll get there. <button class="link" data-a="nav" data-v="settings">Set target ›</button></div>`);
+  const kgw = (v) => `${sgn(v, f2(Math.abs(v)))} kg/wk`;
+  const eta = (w) => `${weeksText(w)} · ${etaDate(w)}`;
+  const pace = t.done ? "" : t.pace == null ? `<div class="kv"><span>Real pace</span><span class="muted">needs more weigh-ins</span></div>`
+    : `<div class="kv"><span>Real pace <span class="muted">${kgw(t.pace)}</span></span><span>${t.weeksPace == null ? `<span class="muted">not getting closer</span>` : eta(t.weeksPace)}</span></div>`;
+  return sec("accent", "Target", `${f0(t.pct)}%`, `<div class="sec-b">
+    <div class="bar target-bar"><i style="width:${t.pct}%;background:var(--accent)"></i></div>
+    <div class="kv"><span>Start${t.startDate ? ` <span class="muted">${dateLabel(t.startDate)}</span>` : ""}</span><span>${f1(t.start)} kg</span></div>
+    <div class="kv"><span>Now</span><span>${f1(t.now)} kg</span></div>
+    <div class="kv"><span>Target</span><span>${f1(t.kg)} kg</span></div>
+    <div class="kv total"><span>${t.done ? "Target reached" : "Left"}</span><span>${t.done ? "" : `${f1(t.left)} kg`}</span></div>
+    ${t.done ? "" : `<div class="kv"><span>Plan <span class="muted">${kgw(t.planKgWeek)}</span></span><span>${t.weeksPlan == null ? "–" : eta(t.weeksPlan)}</span></div>`}
+    ${pace}${info("target")}</div>`);
+}
+
 /** A day's goal: the resting goal plus that day's steps and workouts. */
 function dayGoal(d) {
   const c = coach(), x = day(d);
@@ -169,6 +213,7 @@ const INFO = {
   alcohol: "Grams of pure alcohol per day. 10 g = 1 standard drink. Red bars are heavy days (60 g or more). Alcohol has 7 kcal per gram and is counted in your calories.",
   steps: "Steps per day. Dashed line: your average for the period. Each 1000 steps adds about 0.5 kcal per kg of body weight to your burn.",
   training: "kcal burned by workouts, from your body weight with the sets, reps and minutes you logged.",
+  target: "Now is your smoothed weight, not a single weigh-in. Progress = how much of the way from your start weight to your target you've covered, using your smoothed weight (not a single weigh-in). Plan: the time left if you lose or gain at your goal rate. Real pace: the time left if you keep moving as fast as your weigh-ins of the last 4 weeks show.",
   strength: "Your best set in each workout. Weights: estimated 1-rep max, kg × (1 + reps / 30). Bodyweight: most reps. Cardio: longest time. A rising line means you're getting stronger.",
 };
 const info = (k) => `<details class="info"><summary>ⓘ</summary><p>${INFO[k]}</p></details>`;
@@ -384,7 +429,8 @@ const VIEWS = {
     const labels = C.daysBack(C.localISO(), 60);
     const byDate = Object.fromEntries(S.weights.map((x) => [x.date, x.kg]));
     const recent = [...S.weights].sort((a, b) => (a.date < b.date ? 1 : -1)).slice(0, 6);
-    let h = sec("accent", `Weight · ${dateLabel(date)}`, t ? `${f1(t.trend)} kg` : "",
+    let h = targetCard();
+    h += sec("accent", `Weight · ${dateLabel(date)}`, t ? `${f1(t.trend)} kg` : "",
       `<div class="sec-b"><div class="inline"><input id="bw" inputmode="decimal" placeholder="${t ? f1(t.kg) : "kg"}" value="${w ? f1(w.kg) : ""}"><button class="btn primary" data-a="saveWeight">Save</button></div>
       ${t ? `<div class="small muted" style="margin-top:8px">Trend ${f1(t.trend)} kg${weekAgo != null && tr.length > 2 ? ` · ${sgn(t.trend - weekAgo, f2(Math.abs(t.trend - weekAgo)))} kg in 7 days` : ""}</div>` : ""}</div>
       ${weightChart(labels, "Last 60 days", "")}
@@ -417,6 +463,7 @@ const VIEWS = {
       ${c.measured ? `<div class="kv"><span>Weight trend</span><span>${sgn(c.measured.kgPerWeek, f2(Math.abs(c.measured.kgPerWeek)))} kg/week</span></div>` : `<div class="tiny muted">Log full days and weigh in a few times a week. After about 2–3 weeks thor corrects your resting burn from your real weight change.</div>`}
       <div class="kv total"><span>Daily goal</span><span>${f0(c.target)} kcal + steps and workouts · ${f0(c.protein)} g protein</span></div>
       <button class="link" data-a="nav" data-v="settings" style="margin-top:6px">Change goal ›</button></div>`;
+    h += targetCard();
 
     h += `<div class="tiny muted" style="margin:-2px 0 8px">Tap or drag sideways on a chart to see the exact values of a day.</div><div class="charts">`;
     const wBy = Object.fromEntries(S.weights.map((x) => [x.date, x.kg]));
@@ -479,6 +526,9 @@ const VIEWS = {
       <div class="grid2">${g.phase !== "maintain" ? `<label class="f"><span>% body weight / week</span><input inputmode="decimal" value="${g.rate}" data-ch="goal" data-k="rate"></label>` : ""}
       <label class="f"><span>Protein g per kg</span><input inputmode="decimal" value="${g.protein}" data-ch="goal" data-k="protein"></label></div>
       ${g.phase !== "maintain" ? `<div class="tiny muted" style="margin-top:6px">${f2(((Math.min(g.rate, ph.max) / 100) * c.kg))} kg/week ≈ ${f0(((Math.min(g.rate, ph.max) / 100) * c.kg * C.KCAL_PER_KG) / 7)} kcal/day. Max ${ph.max}%: faster ${g.phase === "cut" ? "loss costs muscle" : "gain is mostly fat"}.</div>` : ""}
+      ${g.phase !== "maintain" ? `<div class="grid2"><label class="f"><span>Target weight (kg)</span><input inputmode="decimal" placeholder="none" value="${g.targets?.[g.phase]?.kg || ""}" data-ch="target" data-k="kg"></label>
+      <label class="f"><span>Start weight (kg)</span><input inputmode="decimal" placeholder="${f1(c.kg)}" value="${g.targets?.[g.phase]?.start || ""}" data-ch="target" data-k="start"></label></div>
+      <div class="tiny muted" style="margin-top:6px">Progress is counted from the start weight. It's set to your smoothed weight when you enter a target; change it to count from earlier.</div>` : ""}
       <div class="card" style="margin-top:12px"><div class="kv"><span>Resting burn</span><span>${f0(c.rest)} kcal · ${c.measured ? "measured" : "estimated"}</span></div>
       <div class="kv total"><span>Daily goal</span><span>${f0(c.target)} kcal + that day's steps and workouts</span></div>
       <div class="tiny muted" style="margin-top:6px">Each day: what you burned that day − your deficit. In the morning you see the resting goal; your steps and workouts add to it as you log them.</div></div>`;
@@ -791,6 +841,8 @@ function aiPrompt(n) {
   out.push(`- ${p.sex === "f" ? "Female" : "Male"}, ${p.age} years, ${p.height} cm, daily life factor ${p.activity} (without training and steps)`);
   out.push(`- Weight: ${tv.length ? `${f1(tv.at(-1))} kg (trend)${tv.length > 1 ? `, ${sgn(tv.at(-1) - tv[0], f2(Math.abs(tv.at(-1) - tv[0])))} kg over the period` : ""}` : `${f1(c.kg)} kg`}`);
   out.push(`- Goal: ${C.PHASES[g.phase].label.toLowerCase()}${g.phase !== "maintain" ? ` ${g.rate}% of body weight per week` : ""} → ${f0(c.target)} kcal/day at rest plus whatever I burn with steps and workouts that day, protein target ${f0(c.protein)} g/day (${g.protein} g/kg)`);
+  const tg = target();
+  if (tg) out.push(`- Target weight: ${f1(tg.kg)} kg (started at ${f1(tg.start)} kg, now ${f1(tg.now)} kg smoothed, ${f0(tg.pct)}% done, ${f1(tg.left)} kg left${tg.weeksPlan ? `, ~${weeksText(tg.weeksPlan)} at my goal rate` : ""}${tg.weeksPace ? `, ~${weeksText(tg.weeksPace)} at my real pace of the last 4 weeks` : ""})`);
   out.push(`- Resting burn: ${f0(c.rest)} kcal/day without steps and training (${c.measured ? "corrected from my intake and weight trend" : "estimated from formulas"})`, ``);
   out.push(`PERIOD: ${long(labels[0])} – ${long(end)} (${n} days, ${full.length} fully logged${days.some((d) => S.partial[d.d]) ? `, ${days.filter((d) => S.partial[d.d]).length} marked as partially logged` : ""})`);
   if (full.length) {
@@ -1440,6 +1492,19 @@ const CH = {
   goal: (el) => {
     S.goal[el.dataset.k] = num(el.value);
     if (el.dataset.k === "rate" && S.goal.phase !== "maintain") (S.goal.rates ||= {})[S.goal.phase] = S.goal.rate;
+    changed();
+  },
+  target: (el) => {
+    const g = S.goal;
+    const t = ((g.targets ||= {})[g.phase] ||= {});
+    const v = Math.round(num(el.value) * 10) / 10 || null;
+    if (el.dataset.k === "kg") {
+      t.kg = v;
+      if (v && !t.start) { t.start = Math.round(coach().kg * 10) / 10; t.date = C.localISO(); }
+    } else {
+      t.start = v;
+      t.date = null; // a start you typed in can be from any day
+    }
     changed();
   },
   restore: async (el) => {
