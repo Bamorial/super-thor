@@ -167,6 +167,11 @@
     kbd { font: inherit; font-size: .92em; font-weight: 600; background: var(--soft); border: 1px solid var(--line); border-radius: 7px; padding: 1px 7px; white-space: nowrap; }
     .note { font-size: 14px; color: var(--muted); margin-top: 14px; }
 
+    .health { margin-top: 18px; display: grid; gap: 18px; align-items: center; }
+    @media (min-width: 800px) { .health { grid-template-columns: 1fr auto; } }
+    .health h3 { font-size: 20px; margin-bottom: 8px; }
+    .health p { color: var(--muted); font-size: 16px; }
+    .health .btn { justify-self: start; }
     .start { display: grid; gap: 14px; margin-top: 34px; counter-reset: s; }
     @media (min-width: 900px) { .start { grid-template-columns: repeat(5, 1fr); } }
     .start .card { padding: 20px; counter-increment: s; }
@@ -260,7 +265,7 @@
           <div class="tag">Daily goal</div>
           <h3>Walk more, eat more. It's that simple.</h3>
           <p>Your goal starts at what you burn resting, minus your deficit. Every step and every workout you log adds to it, so after a long walk you know exactly how much room you have left.</p>
-          <ul><li>Steps paste straight from Apple Health</li><li>Workouts counted from your weight, sets and minutes</li><li>No guessing, no weekly averages</li></ul>
+          <ul><li>Steps from Apple Health with a free one-tap shortcut</li><li>Workouts counted from your weight, sets and minutes</li><li>No guessing, no weekly averages</li></ul>
         </div>
         <div class="vis rv" style="--d:.1s">
           <div class="card steps-vis">
@@ -390,6 +395,13 @@
         </div>
       </div>
       <p class="note rv">Install from the app page, not this one, so the icon opens thor.</p>
+
+      <div class="card rv health">
+        <div><h3>👟 Steps from Apple Health in 2 taps</h3>
+        <p>Install the free <b>thor steps</b> shortcut once. Run it whenever you like, open thor and tap <kbd>Paste steps from Health</kbd>: your last 7 days of steps are filled in and your goal goes up. Your steps go from Health to thor through your clipboard, never through a server.</p></div>
+        <a class="btn dark" href="https://www.icloud.com/shortcuts/717648c17b7e4e13b84694723ba85bb7" target="_blank" rel="noopener">Install steps shortcut</a>
+      </div>
+      <p class="note rv">iPhone only. The first time it runs, allow access to Steps in Health.</p>
 
       <h2 class="rv" style="margin-top:70px;font-size:clamp(26px,3vw,34px)">Then, five steps to results.</h2>
       <div class="start">

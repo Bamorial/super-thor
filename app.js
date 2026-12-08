@@ -21,6 +21,7 @@ const val = (id) => $(id)?.value ?? "";
 const hm = () => new Date().toTimeString().slice(0, 5);
 const col = (k) => palette()[k];
 const applyTheme = (key) => setLook(key, S.style);
+const STEPS_SHORTCUT = "https://www.icloud.com/shortcuts/717648c17b7e4e13b84694723ba85bb7";
 const plural = (n, w) => `${n} ${w}${n === 1 ? "" : "s"}`;
 
 function dateLabel(d) {
@@ -443,12 +444,18 @@ const VIEWS = {
       `<div class="sec-b"><div class="inline"><input id="st" inputmode="numeric" placeholder="steps" value="${S.steps[date] || ""}"><button class="btn primary" data-a="saveSteps">Save</button></div>
       <button class="btn" data-a="pasteSteps">Paste steps from Health</button></div>
       ${chartBox("Last 14 days", "", chart({ labels: sl, series: [{ type: "bar", name: "steps", values: sv, color: col("good"), tip: (v) => f0(v) }], refs: avg ? [{ value: avg, color: col("muted"), name: "average" }] : [], fmt: (v) => (v >= 1000 ? f1(v / 1000) + "k" : f0(v)) }), null, "steps")}`);
-    h += `<details class="box"><summary>Get steps from Apple Health</summary><ol>
+    const hasSteps = Object.keys(S.steps).length > 0;
+    h += `<details class="box" ${hasSteps ? "" : "open"}><summary>Get steps from Apple Health</summary><ol>
+      <li>Tap <b>Install steps shortcut</b> below, then <b>Add Shortcut</b>.</li>
+      <li>Run <b>thor steps</b> from the Shortcuts app or your home screen. The first time, allow access to Steps in Health.</li>
+      <li>Come back to thor and tap <b>Paste steps from Health</b>. The last 7 days are filled in.</li></ol>
+      <a class="btn primary" href="${STEPS_SHORTCUT}" target="_blank" rel="noopener">Install steps shortcut</a>
+      <details class="box" style="margin-top:12px"><summary>Or build it by hand</summary><ol>
       <li>Open <b>Shortcuts</b> → <b>+</b> → name it <b>thor steps</b>.</li>
       <li>Add <b>Find Health Samples</b>: Type is <b>Steps</b>, Start Date is <b>in the last 7 days</b>, Group By <b>Day</b>.</li>
       <li>Add <b>Repeat with Each</b> (Health Samples). Inside it add <b>Format Date</b> (Repeat Item → Start Date, Custom <code>yyyy-MM-dd</code>) and <b>Text</b>: Formatted Date, a space, Repeat Item → Value.</li>
       <li>After End Repeat add <b>Combine Text</b> (Repeat Results, New Lines) and <b>Copy to Clipboard</b>.</li>
-      <li>Run it, open thor and tap <b>Paste steps from Health</b>. The last 7 days are filled in.</li></ol></details>`;
+      <li>Run it, open thor and tap <b>Paste steps from Health</b>. The last 7 days are filled in.</li></ol></details></details>`;
     return h;
   },
 
