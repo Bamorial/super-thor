@@ -397,7 +397,7 @@ const VIEWS = {
       <div class="hero-3"><span><b>${f0(d.eat.kcal)}</b>eaten</span><span><b>${f0(d.burn)}</b>burned</span><span><b class="${d.balance <= 0 ? "" : "bad"}">${sgn(d.balance, f0(Math.abs(d.balance)))}</b>balance</span></div></div>`;
     const alc = d.eat.alcohol;
     const mg = macroGoal(dg.goal);
-    h += `<div class="card"><div class="macros">${macro("Protein", d.eat.protein, mg.protein, "mp")}${macro("Carbs", d.eat.carbs, mg.carbs, "mc")}${macro("Fat", d.eat.fat, mg.fat, "mf")}</div>
+    h += `<div class="card"><div class="macros">${macro("Protein", d.eat.protein, mg.protein, "p")}${macro("Carbs", d.eat.carbs, mg.carbs, "c")}${macro("Fat", d.eat.fat, mg.fat, "f")}</div>
       ${alc > 0 ? `<div class="kv total"><span>Alcohol</span><span class="${alc >= C.HEAVY_DAY_G ? "bad" : "warn"}">${f0(alc)} g · ${f1(alc / C.STD_DRINK_G)} drinks · ${f0(alc * 7)} kcal</span></div>` : ""}</div>`;
 
     const entries = S.log.filter((e) => e.date === date).sort((a, b) => (a.time < b.time ? -1 : 1));

@@ -1,12 +1,12 @@
 // Color themes after popular VS Code themes.
 // bg: page · surf: raised · line: borders · text · muted · accent (buttons, links)
 // good / warn / bad: signals · p / c / f: protein, carbs, fat
-// mp / mc / mf: protein, carbs, fat in macro bars and charts: three clearly different colors in every style
+// mp / mc / mf: protein, carbs, fat lines in the macros chart (a theme's own p / c / f: accent, text and grey in the calm themes)
 export const THEMES = {
-  ink: { name: "Ink", bg: "#0e0e0e", surf: "#161616", line: "#262626", text: "#f2f2f2", muted: "#8a8a8a", accent: "#c8f542", good: "#c8f542", warn: "#e8c547", bad: "#ff5c5c", p: "#c8f542", c: "#f2f2f2", f: "#8a8a8a", mp: "#c8f542", mc: "#5ac8fa", mf: "#ffa94d" },
-  forge: { name: "Forge", bg: "#171412", surf: "#201c19", line: "#2f2925", text: "#efe6da", muted: "#9a8d7f", accent: "#ff6a2b", good: "#ff6a2b", warn: "#f2b33d", bad: "#ff4d4d", p: "#ff6a2b", c: "#efe6da", f: "#9a8d7f", mp: "#ff6a2b", mc: "#f2c14e", mf: "#8fb8c9" },
-  journal: { name: "Journal", bg: "#f3efe6", surf: "#faf7f0", line: "#d8d1c2", text: "#1c1b19", muted: "#6b655a", accent: "#2c46d8", good: "#2c46d8", warn: "#9a6a00", bad: "#c62828", p: "#2c46d8", c: "#1c1b19", f: "#6b655a", mp: "#2c46d8", mc: "#c98200", mf: "#2e8b57" },
-  terminal: { name: "Terminal", bg: "#0b0c0b", surf: "#111311", line: "#262a26", text: "#cfd3cc", muted: "#868c85", accent: "#ffb000", good: "#ffb000", warn: "#d9c27a", bad: "#ff5f56", p: "#ffb000", c: "#cfd3cc", f: "#868c85", mp: "#ffb000", mc: "#5fd7ff", mf: "#87d75f" },
+  ink: { name: "Ink", bg: "#0e0e0e", surf: "#161616", line: "#262626", text: "#f2f2f2", muted: "#8a8a8a", accent: "#c8f542", good: "#c8f542", warn: "#e8c547", bad: "#ff5c5c", p: "#c8f542", c: "#f2f2f2", f: "#8a8a8a" },
+  forge: { name: "Forge", bg: "#171412", surf: "#201c19", line: "#2f2925", text: "#efe6da", muted: "#9a8d7f", accent: "#ff6a2b", good: "#ff6a2b", warn: "#f2b33d", bad: "#ff4d4d", p: "#ff6a2b", c: "#efe6da", f: "#9a8d7f" },
+  journal: { name: "Journal", bg: "#f3efe6", surf: "#faf7f0", line: "#d8d1c2", text: "#1c1b19", muted: "#6b655a", accent: "#2c46d8", good: "#2c46d8", warn: "#9a6a00", bad: "#c62828", p: "#2c46d8", c: "#1c1b19", f: "#6b655a" },
+  terminal: { name: "Terminal", bg: "#0b0c0b", surf: "#111311", line: "#262a26", text: "#cfd3cc", muted: "#868c85", accent: "#ffb000", good: "#ffb000", warn: "#d9c27a", bad: "#ff5f56", p: "#ffb000", c: "#cfd3cc", f: "#868c85" },
   "dark-plus": { name: "Dark+", bg: "#1e1e1e", surf: "#252526", line: "#3c3c3c", text: "#d4d4d4", muted: "#858585", accent: "#569cd6", good: "#4ec9b0", warn: "#dcdcaa", bad: "#f48771", p: "#c586c0", c: "#ce9178", f: "#9cdcfe" },
   "light-plus": { name: "Light+", bg: "#ffffff", surf: "#f3f3f3", line: "#e2e2e2", text: "#1f1f1f", muted: "#6e6e6e", accent: "#0066b8", good: "#098658", warn: "#a76b00", bad: "#cd3131", p: "#af00db", c: "#a31515", f: "#0070c1" },
   "github-dark": { name: "GitHub Dark", bg: "#0d1117", surf: "#161b22", line: "#30363d", text: "#e6edf3", muted: "#7d8590", accent: "#2f81f7", good: "#3fb950", warn: "#d29922", bad: "#f85149", p: "#bc8cff", c: "#ffa657", f: "#79c0ff" },
@@ -37,7 +37,7 @@ export const palette = () => current;
 
 export function applyTheme(key, style = "classic") {
   const t = THEMES[key] || THEMES["dark-plus"];
-  const macros = { mp: t.mp || t.p, mc: t.mc || t.c, mf: t.mf || t.f }; // the VS Code themes use their own p / c / f
+  const macros = { mp: t.mp || t.p, mc: t.mc || t.c, mf: t.mf || t.f };
   current = style === "classic" ? { ...t, ...macros } : { ...t, ...macros, good: t.accent, p: t.accent, c: t.text, f: t.muted, warn: t.muted };
   const r = document.documentElement.style;
   for (const k of ["bg", "surf", "line", "text", "muted", "accent", "good", "warn", "bad", "p", "c", "f", "mp", "mc", "mf"]) r.setProperty(`--${k}`, current[k]);
