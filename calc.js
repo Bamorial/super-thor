@@ -246,6 +246,16 @@ export function goalProgress({ phase, startKg, targetKg, nowKg, planPct, paceKgW
   return { pct, left, done: left === 0, weeksPlan, weeksPace };
 }
 
+/**
+ * Grams to aim for in a day: protein from body weight, fat as a share of the day's kcal goal,
+ * and carbs fill the rest of the goal (4 kcal/g protein and carbs, 9 kcal/g fat).
+ */
+export function macroTargets(kcal, proteinG, fatPct = 25) {
+  const fat = (kcal * Math.min(Math.max(fatPct, 0), 100)) / 100 / 9;
+  const carbs = Math.max(0, (kcal - proteinG * 4 - fat * 9) / 4);
+  return { protein: proteinG, fat, carbs };
+}
+
 // ------------------------------------------------------------------ steps pasted from Health
 
 const MONTHS = ["jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec"];

@@ -88,3 +88,10 @@ test("target weight progress and time left", () => {
   near(b.pct, 20, 0.01);
   near(b.weeksPace, 20, 0.01);
 });
+
+test("macro targets: protein from body weight, fat share, carbs fill the rest", () => {
+  const m = C.macroTargets(2000, 150, 25);
+  near(m.fat, 55.6, 0.1); // 500 kcal
+  near(m.carbs, 225, 0.1); // 2000 − 600 − 500 = 900 kcal
+  assert.equal(C.macroTargets(1000, 200, 30).carbs, 0); // never below zero
+});

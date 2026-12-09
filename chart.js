@@ -65,10 +65,12 @@ export function chart({ labels, series, refs = [], fmt = (v) => String(Math.roun
       });
     }
   }
-  for (const r of refs) {
-    if (!isFinite(r.value)) continue;
-    out += `<line x1="${L}" x2="${W - R}" y1="${y(r.value)}" y2="${y(r.value)}" stroke="${r.color}" stroke-width="1" stroke-dasharray="3 3"/>`;
-  }
+  // several target lines: their dashes take turns, so lines at the same height still show every color
+  refs.forEach((r, i) => {
+    if (!isFinite(r.value)) return;
+    const dash = refs.length > 1 ? `stroke-dasharray="4 ${4 * refs.length - 4}" stroke-dashoffset="${-4 * i}"` : `stroke-dasharray="3 3"`;
+    out += `<line x1="${L}" x2="${W - R}" y1="${y(r.value)}" y2="${y(r.value)}" stroke="${r.color}" stroke-width="${refs.length > 1 ? 1.4 : 1}" ${dash}/>`;
+  });
   const xt = n > 2 ? [0, Math.floor((n - 1) / 2), n - 1] : n === 2 ? [0, 1] : [0];
   for (const i of xt) out += `<text x="${x(i)}" y="${H - 3}" text-anchor="${i === 0 && n > 1 ? "start" : i === n - 1 && n > 1 ? "end" : "middle"}">${short(labels[i])}</text>`;
   const id = ++nextId;

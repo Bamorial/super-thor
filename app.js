@@ -193,6 +193,9 @@ function installBox() {
     <button class="link" data-a="installLater" style="margin-top:8px">Not now</button></div>`;
 }
 
+/** Grams of protein, fat and carbs to aim for on a day with this kcal goal. */
+const macroGoal = (kcal) => C.macroTargets(kcal, coach().protein, S.goal.fatPct ?? 25);
+
 /** A day's goal: the resting goal plus that day's steps and workouts. */
 function dayGoal(d) {
   const c = coach(), x = day(d);
@@ -230,6 +233,7 @@ const INFO = {
   inout: "Bars: what you ate. Line: what you burned (resting + steps + training). Bars below the line mean a deficit.",
   balance: "Eaten minus burned for each day. Green below zero = deficit (losing). Red above zero = surplus (gaining). Days you didn't log, or marked as partial, are left out.",
   change: "Dashed: the change your logged calories predict (7700 kcal ≈ 1 kg; below zero = losing). Partial days are left out. Solid: how your smoothed weight (from the scale) really moved since the start of the period. If they drift apart, your logging or the burn estimate is off. The measured maintenance corrects for that.",
+  macros: "Grams eaten per day (days you didn't log are left out). Dashed lines in the same colors are your targets: protein from your body weight (g per kg), fat as a share of your calories, and carbs fill the rest of your calorie goal. The targets use your average daily goal in this period, steps and workouts included. Each day's own targets are on Today.",
   protein: "Protein per day. The dashed line is your target (g per kg of body weight). Hitting it most days keeps your muscle while you lose fat.",
   alcohol: "Grams of pure alcohol per day. 10 g = 1 standard drink. Red bars are heavy days (60 g or more). Alcohol has 7 kcal per gram and is counted in your calories.",
   steps: "Steps per day. Dashed line: your average for the period. Each 1000 steps adds about 0.5 kcal per kg of body weight to your burn.",
@@ -248,10 +252,57 @@ function render() {
   resetCharts();
   for (const b of document.querySelectorAll("nav button")) b.classList.toggle("on", b.dataset.v === view);
   const t = C.localISO();
-  $("date").innerHTML = `${dateLabel(date)}${date === t ? `<small>${new Date().toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short" })}</small>` : ""}`;
+  $("date").innerHTML = weekStrip(t);
   $("main").innerHTML = VIEWS[view]();
   $("main").className = view === "food" && foodTab === "foods" ? "searching" : "";
 }
+
+// ------------------------------------------------------------------ day picker
+// The header is the week of the chosen day: tap a day to pick it, swipe the page sideways for
+// the day before or after, swipe the week for the week before or after.
+const DOW1 = ["S", "M", "T", "W", "T", "F", "S"];
+function weekStrip(t) {
+  const start = weekStart(date);
+  let cells = "";
+  for (let i = 0; i < 7; i++) {
+    const d = C.addDays(start, i), dt = new Date(d + "T12:00Z"), future = d > t;
+    const logged = !future && (foodByDay()[d]?.n || 0) > 0;
+    cells += `<button class="wd${d === date ? " on" : ""}${d === t ? " now" : ""}" ${future ? "disabled" : `data-a="pickDay" data-v="${d}"`} aria-label="${dateLabel(d)}">
+      <small>${DOW1[dt.getUTCDay()]}</small><b>${dt.getUTCDate()}</b><i class="${logged ? "on" : ""}"></i></button>`;
+  }
+  const month = new Date(date + "T12:00").toLocaleDateString("en-GB", { month: "short" });
+  return `<span class="wk-m">${month}</span><div class="wk">${cells}</div>${date !== t ? `<button class="wk-t" data-a="goToday">Today</button>` : ""}`;
+}
+function moveDate(days, dir) {
+  const t = C.localISO();
+  const next = C.addDays(date, days) > t ? t : C.addDays(date, days);
+  if (next === date) return;
+  date = next;
+  changed();
+  const m = $("main");
+  m.classList.remove("slide-l", "slide-r");
+  void m.offsetWidth; // restart the animation
+  m.classList.add(dir > 0 ? "slide-l" : "slide-r");
+}
+// swipe: only clear sideways swipes, and not on charts, inputs or lists that scroll sideways
+let swipe = null;
+const NO_SWIPE = "svg.chart, input, textarea, select, .chips, .tabs, .styles, .themes, .sheet, .seg";
+document.addEventListener("touchstart", (e) => {
+  const inHeader = e.target.closest?.("header#top");
+  const inMain = e.target.closest?.("main");
+  if (e.touches.length !== 1 || (!inHeader && !inMain) || e.target.closest?.(NO_SWIPE) || !DATED.has(view)) return (swipe = null);
+  swipe = { x: e.touches[0].clientX, y: e.touches[0].clientY, t: Date.now(), week: !!inHeader };
+}, { passive: true });
+document.addEventListener("touchend", (e) => {
+  if (!swipe) return;
+  const p = e.changedTouches[0], dx = p.clientX - swipe.x, dy = p.clientY - swipe.y;
+  const s = swipe;
+  swipe = null;
+  if (Math.abs(dx) < 70 || Math.abs(dx) < Math.abs(dy) * 2 || Date.now() - s.t > 700) return;
+  const step = s.week ? 7 : 1;
+  moveDate(dx > 0 ? -step : step, dx > 0 ? -1 : 1);
+}, { passive: true });
+const DATED = new Set(["today", "food", "body", "train"]); // views that show the chosen day
 
 function macro(name, g, target, color, eaten) {
   const pct = target ? (g / target) * 100 : eaten > 0 ? ((g * (name === "Fat" ? 9 : 4)) / eaten) * 100 : 0;
@@ -345,7 +396,8 @@ const VIEWS = {
       <div class="bar hero-bar"><i style="width:${pct}%${left < 0 ? ";background:var(--bad)" : ""}"></i></div>
       <div class="hero-3"><span><b>${f0(d.eat.kcal)}</b>eaten</span><span><b>${f0(d.burn)}</b>burned</span><span><b class="${d.balance <= 0 ? "" : "bad"}">${sgn(d.balance, f0(Math.abs(d.balance)))}</b>balance</span></div></div>`;
     const alc = d.eat.alcohol;
-    h += `<div class="card"><div class="macros">${macro("Protein", d.eat.protein, c.protein, "p")}${macro("Carbs", d.eat.carbs, 0, "c", d.eat.kcal)}${macro("Fat", d.eat.fat, 0, "f", d.eat.kcal)}</div>
+    const mg = macroGoal(dg.goal);
+    h += `<div class="card"><div class="macros">${macro("Protein", d.eat.protein, mg.protein, "mp")}${macro("Carbs", d.eat.carbs, mg.carbs, "mc")}${macro("Fat", d.eat.fat, mg.fat, "mf")}</div>
       ${alc > 0 ? `<div class="kv total"><span>Alcohol</span><span class="${alc >= C.HEAVY_DAY_G ? "bad" : "warn"}">${f0(alc)} g · ${f1(alc / C.STD_DRINK_G)} drinks · ${f0(alc * 7)} kcal</span></div>` : ""}</div>`;
 
     const entries = S.log.filter((e) => e.date === date).sort((a, b) => (a.time < b.time ? -1 : 1));
@@ -512,8 +564,19 @@ const VIEWS = {
     const real = trendVals.map((v) => (v != null && t0 != null ? v - t0 : null));
     h += chartBox("Expected vs real change", `${sgn(cum, f2(Math.abs(cum)))} kg`, chart({ labels, series: [{ type: "line", name: "predicted from calories", values: estLine, color: col("warn"), dash: true, tip: (v) => sgn(v, f2(Math.abs(v))) + " kg" }, { type: "line", name: "smoothed weight", values: real, color: col("accent"), tip: (v) => sgn(v, f2(Math.abs(v))) + " kg" }], fmt: f2 }), [[col("warn"), "predicted from calories"], [col("accent"), "smoothed weight"]], "change");
 
-    const prot = days.map((x) => (x.logged ? x.eat.protein : null));
-    h += chartBox("Protein", `avg ${f0(C.mean(prot.filter((v) => v != null)))} g`, chart({ labels, series: [{ type: "bar", name: "protein", values: prot, color: col("p"), tip: (v) => f0(v) + " g" }], refs: [{ value: c.protein, color: col("text"), name: "target" }] }), null, "protein");
+    // targets: one straight line each, from the average daily goal of the days you logged (steps and workouts included)
+    const goalDays = days.filter((x) => x.logged);
+    const avgGoal = C.mean((goalDays.length ? goalDays : [day(C.localISO())]).map((x) => dayGoal(x.d).goal));
+    const mt = macroGoal(avgGoal);
+    const macroLine = (name, key, color) => {
+      const vals = days.map((x) => (x.logged ? x.eat[key] : null));
+      return { type: "line", name, values: vals, color: col(color), width: 2.2, tip: (v) => `${f0(v)} g <span class="muted">/ ${f0(mt[key])}</span>` };
+    };
+    const avgOf = (key) => f0(C.mean(goalDays.map((x) => x.eat[key])));
+    h += chartBox("Protein, carbs and fat", goalDays.length ? `P ${avgOf("protein")} · C ${avgOf("carbs")} · F ${avgOf("fat")} g` : "",
+      chart({ labels, series: [macroLine("protein", "protein", "mp"), macroLine("carbs", "carbs", "mc"), macroLine("fat", "fat", "mf")],
+        refs: [{ value: mt.protein, color: col("mp") }, { value: mt.carbs, color: col("mc") }, { value: mt.fat, color: col("mf") }] }),
+      [[col("mp"), `protein · ${f0(mt.protein)} g`], [col("mc"), `carbs · ${f0(mt.carbs)} g`], [col("mf"), `fat · ${f0(mt.fat)} g`]], "macros");
 
     const alc = days.map((x) => x.eat.alcohol || null);
     const alcSum = alc.reduce((s, v) => s + (v || 0), 0);
@@ -551,7 +614,9 @@ const VIEWS = {
 
     h += `<h2>Goal</h2><div class="seg">${Object.entries(C.PHASES).map(([k, v]) => `<button class="${g.phase === k ? "on" : ""}" data-a="setPhase" data-v="${k}">${v.label}</button>`).join("")}</div>
       <div class="grid2">${g.phase !== "maintain" ? `<label class="f"><span>% body weight / week</span><input inputmode="decimal" value="${g.rate}" data-ch="goal" data-k="rate"></label>` : ""}
-      <label class="f"><span>Protein g per kg</span><input inputmode="decimal" value="${g.protein}" data-ch="goal" data-k="protein"></label></div>
+      <label class="f"><span>Protein g per kg</span><input inputmode="decimal" value="${g.protein}" data-ch="goal" data-k="protein"></label>
+      <label class="f"><span>Fat % of calories</span><input inputmode="decimal" value="${g.fatPct ?? 25}" data-ch="goal" data-k="fatPct"></label></div>
+      <div class="tiny muted" style="margin-top:6px">Carbs fill the rest of your calorie goal. Today: protein ${f0(macroGoal(c.target).protein)} g · fat ${f0(macroGoal(c.target).fat)} g · carbs ${f0(macroGoal(c.target).carbs)} g, plus more carbs and fat when steps and workouts raise the goal.</div>
       ${g.phase !== "maintain" ? `<div class="tiny muted" style="margin-top:6px">${f2(((Math.min(g.rate, ph.max) / 100) * c.kg))} kg/week ≈ ${f0(((Math.min(g.rate, ph.max) / 100) * c.kg * C.KCAL_PER_KG) / 7)} kcal/day. Max ${ph.max}%: faster ${g.phase === "cut" ? "loss costs muscle" : "gain is mostly fat"}.</div>` : ""}
       ${g.phase !== "maintain" ? `<div class="grid2"><label class="f"><span>Target weight (kg)</span><input inputmode="decimal" placeholder="none" value="${g.targets?.[g.phase]?.kg || ""}" data-ch="target" data-k="kg"></label>
       <label class="f"><span>Start weight (kg)</span><input inputmode="decimal" placeholder="${f1(c.kg)}" value="${g.targets?.[g.phase]?.start || ""}" data-ch="target" data-k="start"></label></div>
@@ -1004,18 +1069,21 @@ const A = {
     render();
   },
   nav: (d) => {
+    if (d.v === "today" && view === "today") date = C.localISO(); // tap Today again: back to today
     view = d.v;
     closeSheet();
     changed();
     resetScroll();
   },
-  prevDay: () => {
-    date = C.addDays(date, -1);
+  pickDay: (d) => {
+    const dir = d.v < date ? -1 : 1;
+    if (d.v === date) return;
+    date = d.v;
     changed();
-  },
-  nextDay: () => {
-    if (date < C.localISO()) date = C.addDays(date, 1);
-    changed();
+    const m = $("main");
+    m.classList.remove("slide-l", "slide-r");
+    void m.offsetWidth;
+    m.classList.add(dir > 0 ? "slide-l" : "slide-r");
   },
   goToday: () => {
     date = C.localISO();
@@ -1528,6 +1596,7 @@ const CH = {
     changed();
   },
   goal: (el) => {
+    if (el.dataset.k === "fatPct" && !el.value.trim()) { delete S.goal.fatPct; return changed(); } // back to the default 25 %
     S.goal[el.dataset.k] = num(el.value);
     if (el.dataset.k === "rate" && S.goal.phase !== "maintain") (S.goal.rates ||= {})[S.goal.phase] = S.goal.rate;
     changed();
