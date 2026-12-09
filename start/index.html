@@ -14,7 +14,7 @@
   <style>
     :root {
       --bg: #fbfaf7; --card: #fff; --soft: #f3f0ea; --line: #e9e4da; --text: #16181d; --muted: #686d76;
-      --accent: #f59e0b; --accent-d: #b86e00; --accent-s: #fff4e0; --good: #16a34a; --good-s: #e8f6ed;
+      --accent: #c8f542; --accent-l: #86c41a; --accent-d: #4a7a0c; --accent-s: #effad0; --good: #3f8a0e; --good-s: #eef8dc;
       --r: 20px; --shadow: 0 1px 2px rgba(20, 20, 20, .04), 0 10px 30px -12px rgba(20, 20, 20, .12);
     }
     * { box-sizing: border-box; margin: 0; padding: 0; }
@@ -45,7 +45,7 @@
     @media (min-width: 900px) { .hero { grid-template-columns: 1.1fr .9fr; padding-top: 90px; padding-bottom: 70px; } }
     .pill { display: inline-block; background: var(--accent-s); color: var(--accent-d); font-weight: 600; font-size: 13px; padding: 6px 12px; border-radius: 999px; margin-bottom: 18px; }
     h1 { font-size: clamp(38px, 6vw, 62px); line-height: 1.04; letter-spacing: -.035em; font-weight: 800; margin-bottom: 20px; }
-    h1 em { font-style: normal; background: linear-gradient(90deg, #f59e0b, #f97316); -webkit-background-clip: text; background-clip: text; color: transparent; }
+    h1 em { font-style: normal; background: linear-gradient(transparent 62%, var(--accent) 62%, var(--accent) 92%, transparent 92%); padding: 0 .06em; -webkit-box-decoration-break: clone; box-decoration-break: clone; }
     .lead { font-size: clamp(18px, 2vw, 20px); color: var(--muted); max-width: 540px; margin-bottom: 28px; }
     .cta { display: flex; gap: 12px; flex-wrap: wrap; }
     .trust { display: flex; flex-wrap: wrap; gap: 8px 18px; margin-top: 26px; font-size: 14px; color: var(--muted); }
@@ -138,9 +138,9 @@
     .steps-vis .total b { font-size: 30px; letter-spacing: -.02em; }
 
     .ai { font: 13px/1.55 ui-monospace, "SF Mono", Menlo, monospace; background: #15171b; color: #c9ccd2; border-radius: var(--r); padding: 20px; box-shadow: var(--shadow); overflow: hidden; }
-    .ai .k { color: #f8b84e; }
+    .ai .k { color: #c8f542; }
     .ai .m { color: #7c828c; }
-    .ai .copy { display: inline-block; margin-top: 14px; background: var(--accent); color: #1a1205; font: 600 14px -apple-system, sans-serif; padding: 9px 16px; border-radius: 99px; }
+    .ai .copy { display: inline-block; margin-top: 14px; background: var(--accent); color: #111; font: 600 14px -apple-system, sans-serif; padding: 9px 16px; border-radius: 99px; }
     .bubble { background: var(--card); border: 1px solid var(--line); border-radius: 18px 18px 18px 6px; padding: 14px 16px; box-shadow: var(--shadow); max-width: 88%; margin: -18px 0 0 auto; position: relative; font-size: 15px; }
     .bubble small { display: block; color: var(--muted); font-size: 12px; margin-bottom: 4px; }
 
@@ -152,7 +152,7 @@
     .target .big { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 12px; }
     .target .big b { font-size: 46px; letter-spacing: -.03em; font-weight: 800; }
     .target .bar { height: 12px; margin-bottom: 16px; }
-    .target .bar i { background: linear-gradient(90deg, #f59e0b, #f97316); }
+    .target .bar i { background: linear-gradient(90deg, #9fd622, #c8f542); }
 
     /* more features */
     .grid3 { display: grid; gap: 16px; margin-top: 34px; }
@@ -170,7 +170,7 @@
     .privacy .sub { color: #a4a8b0; }
     .privacy ul { list-style: none; display: grid; gap: 14px; }
     .privacy li { display: flex; gap: 14px; }
-    .privacy li i { flex: none; width: 34px; height: 34px; border-radius: 10px; background: rgba(245, 158, 11, .15); color: var(--accent); display: grid; place-items: center; font-style: normal; font-weight: 800; }
+    .privacy li i { flex: none; width: 34px; height: 34px; border-radius: 10px; background: rgba(200, 245, 66, .14); color: var(--accent); display: grid; place-items: center; font-style: normal; font-weight: 800; }
     .privacy li span { color: #a4a8b0; font-size: 15px; display: block; }
 
     /* install */
@@ -192,7 +192,7 @@
     .start { display: grid; gap: 14px; margin-top: 34px; counter-reset: s; }
     @media (min-width: 900px) { .start { grid-template-columns: repeat(5, 1fr); } }
     .start .card { padding: 20px; counter-increment: s; }
-    .start .card::before { content: counter(s); display: block; font-size: 28px; font-weight: 800; color: var(--accent); margin-bottom: 6px; }
+    .start .card::before { content: counter(s); display: block; font-size: 28px; font-weight: 800; color: var(--accent-l); margin-bottom: 6px; }
     .start b { display: block; margin-bottom: 4px; }
     .start span { font-size: 14px; color: var(--muted); }
 
@@ -215,7 +215,7 @@
 <body>
   <nav id="nav"><div class="wrap">
     <img src="../icon-180.png" alt=""><b>thor</b>
-    <div class="links"><a href="#features">Features</a><a href="#styles">Styles</a><a href="#privacy">Privacy</a><a href="#install">Install</a><a class="btn dark sm" href="#install">Install</a></div>
+    <div class="links"><a href="#features">Features</a><a href="#styles">Styles</a><a href="#privacy">Privacy</a><a class="btn dark sm" href="#install">Install</a></div>
   </div></nav>
 
   <header class="wrap hero">
@@ -240,7 +240,7 @@
         <div class="card rv">
           <div class="chart-h"><b>Weight</b><span>12 weeks</span></div>
           <svg class="ch" id="wchart" viewBox="0 0 600 260"></svg>
-          <div class="legend"><span><i style="background:#c3bfb6"></i>scale</span><span><i style="background:var(--accent)"></i>smoothed weight</span><span><i style="background:transparent;border:1.5px dashed var(--good)"></i>target</span></div>
+          <div class="legend"><span><i style="background:#c3bfb6"></i>scale</span><span><i style="background:var(--accent-l)"></i>smoothed weight</span><span><i style="background:transparent;border:1.5px dashed var(--good)"></i>target</span></div>
         </div>
         <div class="stats">
           <div class="stat hl rv" style="--d:.05s"><b class="num" data-count="-8.4" data-dec="1">−8.4</b><span>kg in 12 weeks</span></div>
@@ -461,17 +461,17 @@
       for (let i = 0; i < n; i++) real.push(98.4 - 8.4 * (1 - Math.exp(-i / 70)) / (1 - Math.exp(-(n - 1) / 70)));
       for (let i = 0; i < n; i++) if (rnd() < 0.8) scale.push([i, real[i] + (rnd() - 0.5) * 1.5 + (i % 7 === 6 ? 0.5 : 0)]);
       const c = chart(document.getElementById("wchart"), { W: 600, H: 260, lo: 86.5, hi: 100, n, ticks: [88, 92, 96, 100], xl: [[0, "week 1"], [42, "week 6"], [83, "week 12"]] });
-      let s = c.s + `<line x1="36" x2="592" y1="${c.y(88.4)}" y2="${c.y(88.4)}" stroke="#16a34a" stroke-width="1.5" stroke-dasharray="6 5"/><text x="592" y="${c.y(88.4) - 6}" text-anchor="end" style="fill:#16a34a">target 88.4</text>`;
+      let s = c.s + `<line x1="36" x2="592" y1="${c.y(88.4)}" y2="${c.y(88.4)}" stroke="#3f8a0e" stroke-width="1.5" stroke-dasharray="6 5"/><text x="592" y="${c.y(88.4) - 6}" text-anchor="end" style="fill:#3f8a0e">target 88.4</text>`;
       scale.forEach(([i, v], k) => (s += `<circle class="dot" style="transition-delay:${(0.2 + (i / n) * 2).toFixed(2)}s" cx="${c.x(i)}" cy="${c.y(v)}" r="3" fill="#c3bfb6"/>`));
-      s += line(real.map((v, i) => [c.x(i), c.y(v)]), "#f59e0b", 3.5);
+      s += line(real.map((v, i) => [c.x(i), c.y(v)]), "#86c41a", 3.5);
       document.getElementById("wchart").innerHTML = s;
     }
     // strength: estimated 1RM over 12 sessions
     {
       const v = [82, 83, 83, 85, 86, 86, 88, 90, 91, 93, 96, 99];
       const c = chart(document.getElementById("schart"), { W: 600, H: 200, lo: 78, hi: 102, n: v.length, ticks: [80, 90, 100], xl: [[0, "Oct"], [11, "Dec"]] });
-      let s = c.s + line(v.map((k, i) => [c.x(i), c.y(k)]), "#f97316", 3.5);
-      v.forEach((k, i) => (s += `<circle class="dot" style="transition-delay:${(0.2 + i * 0.17).toFixed(2)}s" cx="${c.x(i)}" cy="${c.y(k)}" r="${i === v.length - 1 ? 6 : 3.5}" fill="${i === v.length - 1 ? "#16a34a" : "#f97316"}"/>`));
+      let s = c.s + line(v.map((k, i) => [c.x(i), c.y(k)]), "#86c41a", 3.5);
+      v.forEach((k, i) => (s += `<circle class="dot" style="transition-delay:${(0.2 + i * 0.17).toFixed(2)}s" cx="${c.x(i)}" cy="${c.y(k)}" r="${i === v.length - 1 ? 6 : 3.5}" fill="${i === v.length - 1 ? "#3f8a0e" : "#86c41a"}"/>`));
       document.getElementById("schart").innerHTML = s;
     }
 
