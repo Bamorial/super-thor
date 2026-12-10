@@ -32,7 +32,7 @@
     nav b { font-size: 18px; letter-spacing: -.01em; }
     nav .links { margin-left: auto; display: flex; align-items: center; gap: 22px; font-size: 15px; }
     nav .links a:not(.btn) { text-decoration: none; color: var(--muted); }
-    @media (max-width: 640px) { nav .links a:not(.btn) { display: none; } }
+    @media (max-width: 640px) { nav .links a:not(.btn):not(.tut) { display: none; } nav .links { gap: 14px; } }
 
     .btn { display: inline-flex; align-items: center; gap: 8px; padding: 13px 22px; border-radius: 999px; font-weight: 600; text-decoration: none; font-size: 16px; transition: transform .15s, box-shadow .15s; white-space: nowrap; }
     .btn:active { transform: scale(.97); }
@@ -229,7 +229,7 @@
   <div id="terrain" aria-hidden="true"></div>
   <nav id="nav"><div class="wrap">
     <img src="../icon-180.png" alt=""><b>thor</b>
-    <div class="links"><a href="#features">Features</a><a href="#styles">Styles</a><a href="#privacy">Privacy</a><a href="how/">Tutorials</a><a class="btn dark sm" href="#install">Install</a></div>
+    <div class="links"><a href="#features">Features</a><a href="#styles">Styles</a><a href="#privacy">Privacy</a><a class="tut" href="how/">Tutorials</a><a class="btn dark sm" href="#install">Install</a></div>
   </div></nav>
 
   <header class="wrap hero">
