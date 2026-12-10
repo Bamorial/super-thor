@@ -511,7 +511,7 @@
     // ---- relief map: a few hills drawn like an old map: lime contour lines (every fifth one thicker),
     // faint lime tint that gets stronger with height, and a ▲ with a height on each summit.
     // Each hill is its own canvas placed in the page, so it scrolls with the page natively (no jitter on
-    // phones); the animation only changes the shape. Your pointer raises a hill, scrolling makes them grow.
+    // phones); the animation only changes the shape. Your mouse raises a hill, scrolling makes them grow.
     (() => {
       const box = document.getElementById("terrain");
       const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -557,8 +557,8 @@
         }
       }
       const move = (x, y) => { const d = Math.hypot(x - ptr.tx, y - ptr.ty); ptr.tx = x; ptr.ty = y; if (ptr.x < -1e3) { ptr.x = x; ptr.y = y; } ptr.h = Math.min(1, ptr.h + d / 500 + 0.04); kick(); };
-      addEventListener("pointermove", (e) => move(e.pageX, e.pageY), { passive: true });
-      addEventListener("touchmove", (e) => move(e.touches[0].pageX, e.touches[0].pageY), { passive: true });
+      // only a mouse raises a hill; on phones a finger is for scrolling
+      addEventListener("pointermove", (e) => { if (e.pointerType === "mouse") move(e.pageX, e.pageY); }, { passive: true });
       addEventListener("scroll", kick, { passive: true });
       // a phone's address bar changes the height while scrolling: only rebuild when the width changes
       addEventListener("resize", () => { if (innerWidth !== width) build(); });
