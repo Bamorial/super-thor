@@ -204,8 +204,10 @@
     footer .wrap { display: flex; gap: 10px; justify-content: space-between; flex-wrap: wrap; }
 
     /* thermal background: heat only in a few spots, the page stays white */
-    #heat { position: fixed; inset: 0; width: 100%; height: 100%; z-index: 0; pointer-events: none; }
-    body > :not(#heat) { position: relative; z-index: 1; }
+    body { position: relative; }
+    #terrain { position: absolute; inset: 0; z-index: 0; pointer-events: none; overflow: hidden; }
+    #terrain canvas { position: absolute; }
+    body > :not(#terrain) { position: relative; z-index: 1; }
     nav { z-index: 10 !important; }
 
     /* scroll reveal */
@@ -218,7 +220,7 @@
   </style>
 </head>
 <body>
-  <canvas id="heat" aria-hidden="true"></canvas>
+  <div id="terrain" aria-hidden="true"></div>
   <nav id="nav"><div class="wrap">
     <img src="../icon-180.png" alt=""><b>thor</b>
     <div class="links"><a href="#features">Features</a><a href="#styles">Styles</a><a href="#privacy">Privacy</a><a class="btn dark sm" href="#install">Install</a></div>
@@ -506,111 +508,133 @@
     const nav = document.getElementById("nav");
     addEventListener("scroll", () => nav.classList.toggle("scrolled", scrollY > 10), { passive: true });
 
-    // ---- relief map: the page has a few hills, drawn like an old map: lime contour lines (every
-    // fifth one thicker), faint lime tint that gets stronger with height, and a ▲ with a height on each
-    // summit. Your pointer (or finger) raises a hill, and scrolling makes the hills grow for a moment.
+    // ---- relief map: a few hills drawn like an old map: lime contour lines (every fifth one thicker),
+    // faint lime tint that gets stronger with height, and a ▲ with a height on each summit.
+    // Each hill is its own canvas placed in the page, so it scrolls with the page natively (no jitter on
+    // phones); the animation only changes the shape. Your pointer raises a hill, scrolling makes them grow.
     (() => {
-      const cv = document.getElementById("heat"), cx = cv.getContext("2d");
-      const tint = document.createElement("canvas"), tx = tint.getContext("2d");
+      const box = document.getElementById("terrain");
       const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
       const STEP = 0.075; // height between two contour lines
-      let S = 6, W = 0, H = 0, dpr = 1, field = null, timg = null;
-      // spots: [element, x across the viewport 0–1, y inside the element 0–1, size, height]
+      // spots: [element, x across the page 0–1, y inside the element 0–1, size, height]
       const SPOTS = [["header.hero", 0.8, 0.45, 1.0, 1.0], ["#example", -0.02, 0.55, 0.7, 0.8], ["#features", 1.02, 0.3, 0.75, 0.85],
         ["#styles", -0.03, 0.4, 0.6, 0.7], ["#install", 1.03, 0.35, 0.65, 0.75], [".final", 0.5, 0.6, 0.8, 0.8]];
-      let anchors = [];
-      const measure = () => {
-        dpr = Math.min(2, devicePixelRatio || 1);
-        S = Math.max(5, Math.round(innerWidth / 200)); // field cell size in px
-        W = Math.ceil(innerWidth / S) + 1; H = Math.ceil(innerHeight / S) + 1;
-        cv.width = innerWidth * dpr; cv.height = innerHeight * dpr;
-        tint.width = W; tint.height = H; timg = tx.createImageData(W, H);
-        field = new Float32Array(W * H);
-        anchors = SPOTS.map(([sel, x, y, r, s]) => { const e = document.querySelector(sel); if (!e) return null; const b = e.getBoundingClientRect(); return { x, top: b.top + scrollY + b.height * y, r, s }; }).filter(Boolean);
-      };
-      const ptr = { x: -1e4, y: -1e4, tx: -1e4, ty: -1e4, h: 0 };
+      const dpr = Math.min(2, devicePixelRatio || 1);
+      let spots = [], vmin = 0, width = 0;
+      const ptr = { x: -1e4, y: -1e4, tx: -1e4, ty: -1e4, h: 0 }; // page coordinates
       let lastY = scrollY, boost = 0, t0 = performance.now(), running = false;
-      const move = (x, y) => { const d = Math.hypot(x - ptr.tx, y - ptr.ty); ptr.tx = x; ptr.ty = y; if (ptr.x < -1e3) { ptr.x = x; ptr.y = y; } ptr.h = Math.min(1, ptr.h + d / 500 + 0.04); };
-      addEventListener("pointermove", (e) => move(e.clientX, e.clientY), { passive: true });
-      addEventListener("touchmove", (e) => move(e.touches[0].clientX, e.touches[0].clientY), { passive: true });
-      addEventListener("resize", measure);
 
-      function frame(now) {
-        const t = (now - t0) / 1000, vmin = Math.min(innerWidth, innerHeight);
-        boost = boost * 0.93 + Math.min(1, Math.abs(scrollY - lastY) / 60) * 0.07; lastY = scrollY;
-        ptr.x += (ptr.tx - ptr.x) * 0.1; ptr.y += (ptr.ty - ptr.y) * 0.1; ptr.h *= 0.988;
-        // hills (in field cells): each spot is three wobbling bumps, so the shapes look like real terrain
-        const hills = [], peaks = [];
-        for (const [i, a] of anchors.entries()) {
-          const cy = a.top - scrollY;
-          if (cy < -vmin * 1.2 || cy > innerHeight + vmin * 1.2) continue;
-          const R = vmin * 0.4 * a.r, drift = scrollY * 0.0012, hgt = a.s * (0.8 + boost * 0.5);
-          for (let j = 0; j < 3; j++) {
-            const ph = t * (0.12 + j * 0.05) + i * 2.1 + j * 2.4 + drift * (j + 1);
-            hills.push([(a.x * innerWidth + Math.cos(ph) * R * 0.5) / S, (cy + Math.sin(ph * 1.3) * R * 0.4) / S, (R * (0.42 + 0.12 * Math.sin(ph * 0.7))) / S, hgt * (j ? 0.7 : 1)]);
-          }
-          peaks.push(hills.length - 3);
+      function build() {
+        width = innerWidth;
+        vmin = Math.min(innerWidth, screen.height || innerHeight, innerHeight * 1.2);
+        box.innerHTML = "";
+        spots = SPOTS.map(([sel, x, y, r, h], i) => {
+          const el = document.querySelector(sel);
+          if (!el) return null;
+          const R = vmin * 0.4 * r, ext = R * 1.9;
+          const S = Math.max(4, Math.round(innerWidth / 220));
+          const cv = document.createElement("canvas");
+          const size = Math.round(ext * 2);
+          cv.width = size * dpr; cv.height = size * dpr;
+          cv.style.width = cv.style.height = size + "px";
+          box.appendChild(cv);
+          const n = Math.ceil(size / S) + 1;
+          const sp = { el, x, y, R, h, i, cv, cx: cv.getContext("2d"), size, S, n, field: new Float32Array(n * n), left: 0, top: 0, seen: false,
+            tint: document.createElement("canvas") };
+          sp.tint.width = sp.tint.height = n; sp.tx = sp.tint.getContext("2d"); sp.img = sp.tx.createImageData(n, n);
+          return sp;
+        }).filter(Boolean);
+        place();
+        const io = new IntersectionObserver((es) => { for (const e of es) { const sp = spots.find((q) => q.cv === e.target); if (sp) sp.seen = e.isIntersecting; } kick(); }, { rootMargin: "100px" });
+        spots.forEach((sp) => io.observe(sp.cv));
+      }
+      function place() {
+        for (const sp of spots) {
+          const b = sp.el.getBoundingClientRect();
+          sp.left = sp.x * document.documentElement.clientWidth - sp.size / 2;
+          sp.top = b.top + scrollY + b.height * sp.y - sp.size / 2;
+          sp.cv.style.transform = `translate(${sp.left}px, ${sp.top}px)`;
         }
-        if (ptr.h > 0.02) hills.push([ptr.x / S, ptr.y / S, (vmin * 0.12) / S, 0.9 * ptr.h]);
+      }
+      const move = (x, y) => { const d = Math.hypot(x - ptr.tx, y - ptr.ty); ptr.tx = x; ptr.ty = y; if (ptr.x < -1e3) { ptr.x = x; ptr.y = y; } ptr.h = Math.min(1, ptr.h + d / 500 + 0.04); kick(); };
+      addEventListener("pointermove", (e) => move(e.pageX, e.pageY), { passive: true });
+      addEventListener("touchmove", (e) => move(e.touches[0].pageX, e.touches[0].pageY), { passive: true });
+      addEventListener("scroll", kick, { passive: true });
+      // a phone's address bar changes the height while scrolling: only rebuild when the width changes
+      addEventListener("resize", () => { if (innerWidth !== width) build(); });
+      new ResizeObserver(place).observe(document.body);
+
+      function draw(sp, t) {
+        const { S, n, field, cx } = sp, c = sp.size / 2, R = sp.R, drift = scrollY * 0.0012, hgt = sp.h * (0.8 + boost * 0.5);
+        const hills = [];
+        for (let j = 0; j < 3; j++) {
+          const ph = t * (0.12 + j * 0.05) + sp.i * 2.1 + j * 2.4 + drift * (j + 1);
+          hills.push([(c + Math.cos(ph) * R * 0.5) / S, (c + Math.sin(ph * 1.3) * R * 0.4) / S, (R * (0.42 + 0.12 * Math.sin(ph * 0.7))) / S, hgt * (j ? 0.7 : 1)]);
+        }
+        const px = (ptr.x - sp.left) / S, py = (ptr.y - sp.top) / S;
+        if (ptr.h > 0.02 && px > -20 && py > -20 && px < n + 20 && py < n + 20) hills.push([px, py, (vmin * 0.12) / S, 0.9 * ptr.h]);
         field.fill(0);
         for (const [bx, by, r, h] of hills) {
-          const r2 = 2 * r * r, x0 = Math.max(0, (bx - 3.4 * r) | 0), x1 = Math.min(W, Math.ceil(bx + 3.4 * r)), y0 = Math.max(0, (by - 3.4 * r) | 0), y1 = Math.min(H, Math.ceil(by + 3.4 * r));
-          for (let y = y0; y < y1; y++) for (let x = x0; x < x1; x++) field[y * W + x] += h * Math.exp(-((x - bx) ** 2 + (y - by) ** 2) / r2);
+          const r2 = 2 * r * r, x0 = Math.max(0, (bx - 3.4 * r) | 0), x1 = Math.min(n, Math.ceil(bx + 3.4 * r)), y0 = Math.max(0, (by - 3.4 * r) | 0), y1 = Math.min(n, Math.ceil(by + 3.4 * r));
+          for (let y = y0; y < y1; y++) for (let x = x0; x < x1; x++) field[y * n + x] += h * Math.exp(-((x - bx) ** 2 + (y - by) ** 2) / r2);
         }
-        // tint: terraces of lime, stronger with height
-        const d = timg.data;
+        // fade to nothing at the canvas edge, so a hill never ends in a straight line
+        for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) {
+          const e = Math.min(x, y, n - 1 - x, n - 1 - y) / (n * 0.12);
+          if (e < 1) field[y * n + x] *= Math.max(0, e);
+        }
+        const d = sp.img.data;
         for (let k = 0; k < field.length; k++) {
           const band = Math.floor(field[k] / STEP), o = k * 4;
           d[o] = 200; d[o + 1] = 245; d[o + 2] = 66; d[o + 3] = band < 1 ? 0 : Math.min(95, 10 + band * 5);
         }
-        tx.putImageData(timg, 0, 0);
+        sp.tx.putImageData(sp.img, 0, 0);
         cx.setTransform(1, 0, 0, 1, 0, 0);
-        cx.clearRect(0, 0, cv.width, cv.height);
-        cx.imageSmoothingEnabled = true;
-        cx.drawImage(tint, 0, 0, W, H, 0, 0, W * S * dpr, H * S * dpr);
-        cx.setTransform(dpr * S, 0, 0, dpr * S, 0, 0); // draw the lines in field-cell units
-        // contour lines (marching squares): thin lines, every fifth one thicker, like an old survey map
-        let max = 0;
-        for (let k = 0; k < field.length; k++) if (field[k] > max) max = field[k];
+        cx.clearRect(0, 0, sp.cv.width, sp.cv.height);
+        cx.drawImage(sp.tint, 0, 0, n, n, 0, 0, n * S * dpr, n * S * dpr);
+        cx.setTransform(dpr * S, 0, 0, dpr * S, 0, 0);
         const thin = new Path2D(), thick = new Path2D();
-        for (let y = 0; y < H - 1; y++) for (let x = 0; x < W - 1; x++) {
-          const a = field[y * W + x], b = field[y * W + x + 1], c = field[(y + 1) * W + x + 1], e = field[(y + 1) * W + x];
-          const lo = Math.min(a, b, c, e), hi = Math.max(a, b, c, e);
+        for (let y = 0; y < n - 1; y++) for (let x = 0; x < n - 1; x++) {
+          const a = field[y * n + x], b = field[y * n + x + 1], cc = field[(y + 1) * n + x + 1], e = field[(y + 1) * n + x];
+          const lo = Math.min(a, b, cc, e), hi = Math.max(a, b, cc, e);
           if (hi < STEP) continue;
-          for (let n = Math.max(1, Math.ceil(lo / STEP)); n * STEP <= hi; n++) {
-            const L = n * STEP;
-            const pts = [];
-            if ((a < L) !== (b < L)) pts.push([x + (L - a) / (b - a), y]);
-            if ((b < L) !== (c < L)) pts.push([x + 1, y + (L - b) / (c - b)]);
-            if ((e < L) !== (c < L)) pts.push([x + (L - e) / (c - e), y + 1]);
-            if ((a < L) !== (e < L)) pts.push([x, y + (L - a) / (e - a)]);
-            const path = n % 5 === 0 ? thick : thin;
-            for (let q = 0; q + 1 < pts.length; q += 2) { path.moveTo(pts[q][0], pts[q][1]); path.lineTo(pts[q + 1][0], pts[q + 1][1]); }
+          for (let k = Math.max(1, Math.ceil(lo / STEP)); k * STEP <= hi; k++) {
+            const L = k * STEP, pts = [];
+            if ((a < L) !== (b < L)) pts.push(x + (L - a) / (b - a), y);
+            if ((b < L) !== (cc < L)) pts.push(x + 1, y + (L - b) / (cc - b));
+            if ((e < L) !== (cc < L)) pts.push(x + (L - e) / (cc - e), y + 1);
+            if ((a < L) !== (e < L)) pts.push(x, y + (L - a) / (e - a));
+            const path = k % 5 === 0 ? thick : thin;
+            for (let q = 0; q + 3 < pts.length; q += 4) { path.moveTo(pts[q], pts[q + 1]); path.lineTo(pts[q + 2], pts[q + 3]); }
           }
         }
         cx.lineCap = "round";
         cx.strokeStyle = "rgba(122, 168, 18, .55)"; cx.lineWidth = 0.9 / S; cx.stroke(thin);
         cx.strokeStyle = "rgba(92, 135, 10, .8)"; cx.lineWidth = 1.7 / S; cx.stroke(thick);
-        // summit markers: ▲ and a height, like the peaks on an old map
-        cx.setTransform(dpr, 0, 0, dpr, 0, 0);
-        cx.font = "italic 600 11px ui-serif, Georgia, serif"; cx.textAlign = "left";
-        for (const i of peaks) {
-          const [bx, by] = hills[i];
-          if (bx < 1 || by < 1 || bx > W - 2 || by > H - 2) continue;
-          const v = field[(by | 0) * W + (bx | 0)];
-          if (v < STEP * 4) continue;
-          const px = bx * S, py = by * S;
+        // summit: ▲ and a height, like the peaks on an old map
+        const [bx, by] = hills[0], v = field[(by | 0) * n + (bx | 0)] || 0;
+        if (v > STEP * 4) {
+          cx.setTransform(dpr, 0, 0, dpr, 0, 0);
+          const X = bx * S, Y = by * S;
           cx.fillStyle = "rgba(72, 110, 8, .85)";
-          cx.beginPath(); cx.moveTo(px, py - 5); cx.lineTo(px + 4.5, py + 3); cx.lineTo(px - 4.5, py + 3); cx.closePath(); cx.fill();
-          cx.fillText(`${Math.round(v * 1400 + 600).toLocaleString("en-US")}`, px + 8, py + 4);
+          cx.beginPath(); cx.moveTo(X, Y - 5); cx.lineTo(X + 4.5, Y + 3); cx.lineTo(X - 4.5, Y + 3); cx.closePath(); cx.fill();
+          cx.font = "italic 600 11px ui-serif, Georgia, serif";
+          cx.fillText(Math.round(v * 1400 + 600).toLocaleString("en-US"), X + 8, Y + 4);
         }
-        running = !reduce && !document.hidden;
+      }
+      function frame(now) {
+        const t = (now - t0) / 1000;
+        boost = boost * 0.93 + Math.min(1, Math.abs(scrollY - lastY) / 60) * 0.07; lastY = scrollY;
+        ptr.x += (ptr.tx - ptr.x) * 0.1; ptr.y += (ptr.ty - ptr.y) * 0.1; ptr.h *= 0.988;
+        for (const sp of spots) if (sp.seen) draw(sp, t);
+        running = !reduce && !document.hidden && spots.some((sp) => sp.seen);
         if (running) requestAnimationFrame(frame);
       }
-      measure();
-      addEventListener("load", measure);
-      requestAnimationFrame(frame);
-      document.addEventListener("visibilitychange", () => { if (!document.hidden && !reduce && !running) { running = true; requestAnimationFrame(frame); } });
+      function kick() { if (!running && !document.hidden) { running = true; requestAnimationFrame(frame); } }
+      build();
+      addEventListener("load", place);
+      if (reduce) { spots.forEach((sp) => draw(sp, 0)); } else kick();
+      document.addEventListener("visibilitychange", kick);
     })();
   </script>
 </body>
