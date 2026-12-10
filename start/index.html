@@ -174,7 +174,13 @@
     .privacy li span { color: #a4a8b0; font-size: 15px; display: block; }
 
     /* install */
-    .install { display: grid; gap: 18px; margin-top: 34px; }
+    .install { display: grid; gap: 18px; }
+    .install-wrap { display: grid; gap: 22px; margin-top: 34px; align-items: start; }
+    @media (min-width: 900px) { .install-wrap { grid-template-columns: 290px 1fr; } }
+    .tvid { margin: 0 auto; width: min(290px, 78vw); }
+    .tvid video { display: block; width: 100%; aspect-ratio: 9 / 16; border-radius: 26px; background: #c8f542; box-shadow: 0 30px 60px -28px rgba(0,0,0,.45); cursor: pointer; }
+    .tvid figcaption { font-size: 13px; color: var(--muted); text-align: center; margin-top: 10px; }
+    .tvid figcaption a { color: var(--accent-d); font-weight: 600; }
     @media (min-width: 800px) { .install { grid-template-columns: 1fr 1fr; } }
     .install h3 { font-size: 20px; margin-bottom: 14px; display: flex; align-items: center; gap: 10px; }
     .install ol { list-style: none; counter-reset: n; }
@@ -223,7 +229,7 @@
   <div id="terrain" aria-hidden="true"></div>
   <nav id="nav"><div class="wrap">
     <img src="../icon-180.png" alt=""><b>thor</b>
-    <div class="links"><a href="#features">Features</a><a href="#styles">Styles</a><a href="#privacy">Privacy</a><a class="btn dark sm" href="#install">Install</a></div>
+    <div class="links"><a href="#features">Features</a><a href="#styles">Styles</a><a href="#privacy">Privacy</a><a href="how/">Tutorials</a><a class="btn dark sm" href="#install">Install</a></div>
   </div></nav>
 
   <header class="wrap hero">
@@ -397,6 +403,9 @@
       <h2 class="rv">On your home screen in 30 seconds.</h2>
       <p class="sub rv">No App Store. thor is a web app you add to your home screen, and then it opens and works like any other app. Install it before you start: in a normal browser tab your data could be wiped when the browser's data is cleared.</p>
       <p class="note rv desk">On a computer? Open <b>bamorial.github.io/super-thor/start</b> on your phone. thor is made for your phone.</p>
+      <div class="install-wrap">
+      <figure class="tvid rv"><video src="videos/install.mp4" poster="videos/install.jpg" muted loop playsinline preload="none" aria-label="Video: installing thor on an iPhone"></video>
+        <figcaption>Watch: install in 15 seconds · <a href="how/">all tutorials →</a></figcaption></figure>
       <div class="install">
         <div class="card rv">
           <h3>📱 iPhone</h3>
@@ -416,6 +425,7 @@
             <li>Open thor from your home screen.</li>
           </ol>
         </div>
+      </div>
       </div>
       <p class="note rv">Add thor from the app page (the Open thor button), not from this page, so the icon opens thor. Then always open thor from the icon.</p>
 
@@ -441,7 +451,7 @@
   <div class="wrap final">
     <h2 class="rv">Install it today. It's free.</h2>
     <p class="sub rv">No sign-up, no ads, no catch. Just you, your plate and your progress.</p>
-    <div class="cta rv"><a class="btn dark" href="#install">Install thor ↑</a></div>
+    <div class="cta rv"><a class="btn dark" href="#install">Install thor ↑</a><a class="btn light" href="how/">Watch the 15-second tutorials</a></div>
   </div>
 
   <footer><div class="wrap"><span>thor · free, private, on your phone</span><span>Estimates, not medical advice. Talk to a doctor before big diet changes.</span></div></footer>
@@ -504,6 +514,10 @@
       }
     }, { threshold: 0.18, rootMargin: "0px 0px -40px 0px" });
     document.querySelectorAll(".rv").forEach((el) => io.observe(el));
+
+    // tutorial videos play while on screen (muted), tap to pause
+    const vio = new IntersectionObserver((es) => es.forEach((e) => (e.isIntersecting ? e.target.play().catch(() => {}) : e.target.pause())), { threshold: 0.4 });
+    document.querySelectorAll("video").forEach((v) => { vio.observe(v); v.addEventListener("click", () => (v.paused ? v.play() : v.pause())); });
 
     const nav = document.getElementById("nav");
     addEventListener("scroll", () => nav.classList.toggle("scrolled", scrollY > 10), { passive: true });
