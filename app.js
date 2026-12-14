@@ -108,24 +108,33 @@ function day(d) {
   });
 }
 
+/** "estimated", "learning" or "corrected", plus a short note for Stats. */
+function burnStatus(c) {
+  if (!c.measured) {
+    const L = C.LEARN;
+    return { word: "estimated", note: `Learning your real burn: ${Math.min(c.learn.days, L.days)} of ${L.days} full days logged, weigh-ins over ${Math.min(c.learn.span, L.span)} of ${L.span} days. Until then thor uses formulas. Early weight loss is mostly water, so it waits.` };
+  }
+  const o = Math.round(c.offset);
+  return { word: o ? `corrected ${o > 0 ? "+" : "−"}${Math.abs(o)}` : "confirmed", note: `From your intake and smoothed weight (${sgn(c.measured.kgPerWeek, f2(Math.abs(c.measured.kgPerWeek)))} kg/week over ${c.measured.span} days). The correction grows slowly and is capped at ±${C.LEARN.maxKcal} kcal a day.` };
+}
+
 /** Maintenance (measured from your data when possible) and today's targets. */
 function coach() {
   return once("coach", () => {
     const today = C.localISO();
     const y = C.addDays(today, -1);
-    const win = C.daysBack(y, 21);
-    const measured = C.measuredMaintenance(
-      win.map((d) => ({ date: d, kcal: day(d).eat.kcal, complete: day(d).complete })),
-      weightsAsc().filter((w) => w.date >= win[0] && w.date <= y)
-    );
+    const win = C.daysBack(y, C.LEARN.full);
+    const ws = weightsAsc().filter((w) => w.date >= win[0] && w.date <= y);
+    const measured = C.measuredMaintenance(win.map((d) => ({ date: d, kcal: day(d).eat.kcal, complete: day(d).complete })), ws);
+    const learn = { days: win.filter((d) => day(d).complete).length, span: ws.length ? C.dayNum(ws.at(-1).date) - C.dayNum(ws[0].date) : 0 };
     // Each day's goal = what you burned that day (resting + that day's steps + workouts) − your deficit.
     // Once maintenance is measured, the resting part is corrected by the difference between
     // what you really burned and what the formulas said over those weeks.
-    const offset = measured ? measured.kcal - C.mean(win.map((d) => day(d).burn)) : 0;
+    const offset = C.burnCorrection(measured, C.mean(win.filter((d) => day(d).complete).map((d) => day(d).burn)));
     const kg = trendAsc().at(-1)?.trend ?? weightAt(today);
     const rest = day(today).rest + offset;
     const goalFor = (burn) => C.targetKcal(burn + offset, kg, S.goal.phase, S.goal.rate, S.profile.sex);
-    return { measured, offset, rest, kg, goalFor, target: goalFor(day(today).rest), protein: (S.goal.protein || 1.8) * kg };
+    return { measured, learn, offset, rest, kg, goalFor, target: goalFor(day(today).rest), protein: (S.goal.protein || 1.8) * kg };
   });
 }
 
@@ -538,8 +547,9 @@ const VIEWS = {
     const c = coach();
     let h = `<div class="chips" style="margin-top:0">${[7, 30, 90, 365].map((n) => `<button class="chip ${range === n ? "on" : ""}" data-a="range" data-n="${n}">${n === 365 ? "1 year" : n + " days"}</button>`).join("")}</div>
       <button class="btn add" data-a="copyAI" style="margin:0 0 12px">Copy ${range === 365 ? "1 year" : range + " days"} for AI advice</button>`;
-    h += `<div class="card"><div class="kv"><span>Resting burn</span><span>${f0(c.rest)} kcal <span class="muted">${c.measured ? "measured" : "estimated"}</span></span></div>
-      ${c.measured ? `<div class="kv"><span>Weight trend</span><span>${sgn(c.measured.kgPerWeek, f2(Math.abs(c.measured.kgPerWeek)))} kg/week</span></div>` : `<div class="tiny muted">Log full days and weigh in a few times a week. After about 2–3 weeks thor corrects your resting burn from your real weight change.</div>`}
+    const bs = burnStatus(c);
+    h += `<div class="card"><div class="kv"><span>Resting burn</span><span>${f0(c.rest)} kcal <span class="muted">${bs.word}</span></span></div>
+      <div class="tiny muted">${bs.note}</div>
       <div class="kv total"><span>Daily goal</span><span>${f0(c.target)} kcal + steps and workouts · ${f0(c.protein)} g protein</span></div>
       <button class="link" data-a="nav" data-v="settings" style="margin-top:6px">Change goal ›</button></div>`;
     h += targetCard();
@@ -621,7 +631,7 @@ const VIEWS = {
       ${g.phase !== "maintain" ? `<div class="grid2"><label class="f"><span>Target weight (kg)</span><input inputmode="decimal" placeholder="none" value="${g.targets?.[g.phase]?.kg || ""}" data-ch="target" data-k="kg"></label>
       <label class="f"><span>Start weight (kg)</span><input inputmode="decimal" placeholder="${f1(c.kg)}" value="${g.targets?.[g.phase]?.start || ""}" data-ch="target" data-k="start"></label></div>
       <div class="tiny muted" style="margin-top:6px">Progress is counted from the start weight. It's set to your smoothed weight when you enter a target; change it to count from earlier.</div>` : ""}
-      <div class="card" style="margin-top:12px"><div class="kv"><span>Resting burn</span><span>${f0(c.rest)} kcal · ${c.measured ? "measured" : "estimated"}</span></div>
+      <div class="card" style="margin-top:12px"><div class="kv"><span>Resting burn</span><span>${f0(c.rest)} kcal · ${burnStatus(c).word}</span></div>
       <div class="kv total"><span>Daily goal</span><span>${f0(c.target)} kcal + that day's steps and workouts</span></div>
       <div class="tiny muted" style="margin-top:6px">Each day: what you burned that day − your deficit. In the morning you see the resting goal; your steps and workouts add to it as you log them.</div></div>`;
 
@@ -935,7 +945,7 @@ function aiPrompt(n) {
   out.push(`- Goal: ${C.PHASES[g.phase].label.toLowerCase()}${g.phase !== "maintain" ? ` ${g.rate}% of body weight per week` : ""} → ${f0(c.target)} kcal/day at rest plus whatever I burn with steps and workouts that day, protein target ${f0(c.protein)} g/day (${g.protein} g/kg)`);
   const tg = target();
   if (tg) out.push(`- Target weight: ${f1(tg.kg)} kg (started at ${f1(tg.start)} kg, now ${f1(tg.now)} kg smoothed, ${f0(tg.pct)}% done, ${f1(tg.left)} kg left${tg.weeksPlan ? `, ~${weeksText(tg.weeksPlan)} at my goal rate` : ""}${tg.weeksPace ? `, ~${weeksText(tg.weeksPace)} at my real pace of the last 4 weeks` : ""})`);
-  out.push(`- Resting burn: ${f0(c.rest)} kcal/day without steps and training (${c.measured ? "corrected from my intake and weight trend" : "estimated from formulas"})`, ``);
+  out.push(`- Resting burn: ${f0(c.rest)} kcal/day without steps and training (${c.measured ? `formula corrected by ${Math.round(c.offset)} kcal from my intake and weight trend` : "estimated from formulas"})`, ``);
   out.push(`PERIOD: ${long(labels[0])} – ${long(end)} (${n} days, ${full.length} fully logged${days.some((d) => S.partial[d.d]) ? `, ${days.filter((d) => S.partial[d.d]).length} marked as partially logged` : ""})`);
   if (full.length) {
     out.push(`AVERAGE PER LOGGED DAY: ${f0(avg((d) => d.eat.kcal))} kcal · protein ${f0(avg((d) => d.eat.protein))} g · carbs ${f0(avg((d) => d.eat.carbs))} g · fat ${f0(avg((d) => d.eat.fat))} g · alcohol ${f0(avg((d) => d.eat.alcohol))} g · burned ${f0(avg((d) => d.burn))} kcal · balance ${sgn(avg((d) => d.balance), f0(Math.abs(avg((d) => d.balance))))} kcal`);

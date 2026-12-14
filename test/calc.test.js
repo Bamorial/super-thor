@@ -41,7 +41,7 @@ test("records and 1RM", () => {
 test("maintenance and target", () => {
   const days = [];
   const weights = [];
-  for (let i = 0; i < 21; i++) {
+  for (let i = 0; i < 22; i++) {
     const d = C.addDays("2026-11-01", i);
     days.push({ date: d, kcal: 2200, complete: true });
     weights.push({ date: d, kg: 80 - (0.5 / 7) * i }); // losing 0.5 kg/week
@@ -50,6 +50,10 @@ test("maintenance and target", () => {
   near(m.kcal, 2200 + (0.5 / 7) * 7700, 1); // 2750
   near(m.kgPerWeek, -0.5, 0.001);
   assert.equal(C.measuredMaintenance(days.slice(0, 5), weights), null);
+  assert.equal(C.measuredMaintenance(days, weights.slice(0, 15)), null); // weigh-ins over < 21 days
+  near(C.burnCorrection(m, 2550), 50, 1); // 200 off, a quarter at 3 weeks
+  assert.equal(C.burnCorrection({ ...m, span: 40 }, 1000), 400); // capped
+  assert.equal(C.burnCorrection(null, 2000), 0);
   assert.equal(C.targetKcal(2750, 80, "cut", 0.5, "m"), 2310);
   assert.equal(C.targetKcal(2750, 80, "cut", 5, "m"), 1870); // capped at 1 %/week
   assert.equal(C.targetKcal(1600, 60, "cut", 1, "f"), 1200); // floor
@@ -94,4 +98,13 @@ test("macro targets: protein from body weight, fat share, carbs fill the rest", 
   near(m.fat, 55.6, 0.1); // 500 kcal
   near(m.carbs, 225, 0.1); // 2000 − 600 − 500 = 900 kcal
   assert.equal(C.macroTargets(1000, 200, 30).carbs, 0); // never below zero
+});
+
+test("early water loss doesn't blow up the goal", () => {
+  // real data: 103 -> 99.9 kg in 10 days on ~2,340 kcal (first weeks of a cut)
+  const w = [["2026-12-03", 103], ["2026-12-04", 102.9], ["2026-12-05", 102.3], ["2026-12-09", 101.1], ["2026-12-10", 100.5], ["2026-12-11", 100.8], ["2026-12-13", 99.9]];
+  const weights = w.map(([date, kg]) => ({ date, kg }));
+  const days = C.daysBack("2026-12-13", 11).map((date) => ({ date, kcal: 2336, complete: true }));
+  assert.equal(C.measuredMaintenance(days, weights), null);
+  assert.equal(C.burnCorrection(C.measuredMaintenance(days, weights), 2770), 0);
 });

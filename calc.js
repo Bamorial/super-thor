@@ -201,17 +201,33 @@ export function slope(points) {
   return den ? num / den : 0;
 }
 
+/** Rules for learning your real burn. Early weeks of a diet lose water and stored carbs, not fat. */
+export const LEARN = { days: 14, span: 21, full: 35, maxKcal: 400 };
+
 /**
  * Real maintenance from your own data: what you ate on fully logged days,
- * corrected by how fast your weight moved (1 kg ≈ 7700 kcal).
- * Needs 10+ logged days and 3+ weigh-ins spread over 10+ days.
+ * corrected by how fast your smoothed weight moved (1 kg ≈ 7700 kcal).
+ * Needs 14+ fully logged days and 4+ weigh-ins spread over 21+ days.
  */
 export function measuredMaintenance(days, weightsAsc) {
   const done = days.filter((d) => d.complete);
-  if (done.length < 10 || weightsAsc.length < 3) return null;
-  if (dayNum(weightsAsc.at(-1).date) - dayNum(weightsAsc[0].date) < 10) return null;
-  const perDay = slope(weightsAsc.map((w) => [dayNum(w.date), w.kg]));
-  return { kcal: mean(done.map((d) => d.kcal)) - perDay * KCAL_PER_KG, days: done.length, weighIns: weightsAsc.length, kgPerWeek: perDay * 7 };
+  if (done.length < LEARN.days || weightsAsc.length < 4) return null;
+  const span = dayNum(weightsAsc.at(-1).date) - dayNum(weightsAsc[0].date);
+  if (span < LEARN.span) return null;
+  // smoothed weight, from the first week on (before that it has too few weigh-ins to settle)
+  const start = dayNum(weightsAsc[0].date) + 7;
+  const perDay = slope(weightTrend(weightsAsc).filter((w) => dayNum(w.date) >= start).map((w) => [dayNum(w.date), w.trend]));
+  return { kcal: mean(done.map((d) => d.kcal)) - perDay * KCAL_PER_KG, days: done.length, weighIns: weightsAsc.length, span, kgPerWeek: perDay * 7 };
+}
+
+/**
+ * How much to correct the formula burn by. It phases in (a quarter at 3 weeks of weigh-ins,
+ * all of it at 5) and never moves the burn more than ±400 kcal a day.
+ */
+export function burnCorrection(measured, formulaBurn) {
+  if (!measured) return 0;
+  const share = Math.min(1, 0.25 + (0.75 * (measured.span - LEARN.span)) / (LEARN.full - LEARN.span));
+  return Math.min(LEARN.maxKcal, Math.max(-LEARN.maxKcal, (measured.kcal - formulaBurn) * share));
 }
 
 export const PHASES = {
